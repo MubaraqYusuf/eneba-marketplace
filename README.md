@@ -9,7 +9,7 @@ Laravel API on PostgreSQL.
 | Thing | Link |
 |---|---|
 | Live app (Vercel) | https://eneba-marketplace-mubaraqyusuf.vercel.app |
-| Backend API (Railway) | Pending. The Railway service is being created from this repo, see Deployment. No URL is claimed until the real Railway URL lands |
+| Backend API (Railway) | https://eneba-marketplace-api-production.up.railway.app/api |
 | GitHub repo | https://github.com/MubaraqYusuf/eneba-marketplace |
 
 Note on the live URL: the plain eneba-marketplace.vercel.app address is
@@ -72,7 +72,7 @@ Product page with seller offers (desktop):
 | Database | PostgreSQL 16 (Neon in production) | Transactions and row locks for key allocation, pg_trgm for fuzzy search |
 | Auth | Laravel Sanctum tokens | Frontend and API live on different domains, Bearer tokens are simple there |
 | Frontend hosting | Vercel, from this GitHub repo | Auto deploys the frontend folder on every push to main |
-| Backend hosting | Railway, Docker from this GitHub repo, free plan | Runs a long lived PHP app, which Vercel does not do properly, free plan and no card |
+| Backend hosting | Railway, Docker from this GitHub repo, trial plan | Runs a long lived PHP app, which Vercel does not do properly, trial plan and no card |
 | Cover art | Steam CDN | Real art at 600x900 for the games sold on Steam, checked link by link |
 
 ## Architecture
@@ -202,8 +202,9 @@ same repo. Nobody uploads builds by hand.
   dropped: this project is the database, and the New project button
   is disabled in the Vercel linked org anyway. Neon free does not
   expire, which is why it was picked over Render Postgres.
-- Railway: the service is created from this repo (GitHub sign up,
-  free plan, no card), builder Docker, root directory backend, so it
+- Railway: the service eneba-marketplace-api in project
+  energetic-smile is created from this repo (GitHub sign up,
+  trial plan, no card), builder Docker, root directory backend, so it
   builds the backend Dockerfile. Env vars from the table above are
   set in the Railway service settings only, values read from the
   Neon console. The start command in the Dockerfile runs config
@@ -261,10 +262,10 @@ delivery, order history.
 
 ## Known limits, stated honest
 
-- Railway runs on a free plan with usage limits. A demo of this size
-  fits inside them, but heavy use could exhaust the free allowance
-  and pause the backend until the allowance resets. No exact numbers
-  are claimed here, the Railway dashboard shows the live allowance.
+- Railway runs on a trial plan: 30 days or $5 of usage, no card.
+  When the trial ends the backend stops until the project moves to a
+  paid plan. That is a hosting limit of this demo, not an app limit,
+  and it is stated here instead of hidden.
 - The plain eneba-marketplace.vercel.app URL is taken by an unrelated
   project. The app uses the team alias listed at the top.
 - Search understands partial names, typos and the seeded alias list

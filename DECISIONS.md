@@ -66,7 +66,8 @@ Three hosts were tried and dropped, honestly recorded, before Railway.
 - Backend host is now Railway. Why it was picked: free plan usage with GitHub sign up and no card per the current free terms, and it deploys straight from this GitHub repo with the backend Dockerfile, the same pattern the earlier hosts would have used.
 - No code change was needed for any of these hosts. The Dockerfile already serves on the PORT the host gives it, and the start command still runs config cache, migrations and the idempotent seed against Neon before it serves.
 - Env vars keep the same names as the old list. On Railway they are set in the service settings, values read from the Neon console only. No real value is written in this repo.
-- Trade off: Railway free plan has usage limits. A demo of this size fits inside them, but heavy use could exhaust the free allowance and pause the backend until the allowance resets. No exact numbers are claimed here, the Railway dashboard shows the live allowance. Accepted, it is free and needs no card.
+- Trade off: the Railway service runs on a trial plan, 30 days or $5 of usage, no card. When the trial ends the backend stops until the project moves to a paid plan. Accepted for this demo, and stated in the README known limits instead of hidden.
+- Live 2026-12-07: project energetic-smile, service eneba-marketplace-api, root backend, Dockerfile builder, all 14 env vars set from the Neon console values, public domain https://eneba-marketplace-api-production.up.railway.app. First deploys failed in the Docker build on a real bug in our Dockerfile: mbstring needs libonig-dev and the apt list did not have it. Fixed by adding libonig-dev to the apt install line.
 - render.yaml was removed from the repo, because Render is dropped. Keeping it would point a reviewer at the wrong host. It is not kept as an alternative, the host is Railway.
 
 ## Benchmark pass, 2026-12-06

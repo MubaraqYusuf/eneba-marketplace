@@ -188,3 +188,11 @@ New backend host: Railway. Free plan usage, GitHub sign up, no card per the curr
 Database reversal: the fresh Neon plan from the section above is dropped, and the live database is the original Neon project again (snowy-dew-94354895, created through Vercel). The discovery that kills the code loop for good: that project's pooled and direct connection strings and split values are shown openly in the Neon console Connect panel, no reveal codes needed. So deploy values are read from console.neon.tech and set in the Railway service settings only. Scripted deploys read the values from the Neon console because the Vercel reveal gate expires codes mid task. The fresh Neon route was a dead end anyway: the New project button is disabled in the Vercel linked Neon org. The Vercel created Neon is not unused, it is the database.
 
 Docs fixed in this round: DECISIONS.md, README.md and ARCHITECTURE.md now name Railway as the backend host everywhere a current host is named, DECISIONS.md records Koyeb as the third dropped host and the database reversal in a dated entry, and the old fresh Neon claims are corrected. Env var names are unchanged, values live in the Railway service settings only, and no value was written in git or in this log.
+
+## Railway live and the libonig fix, 2026-12-07
+
+Railway worked, no card anywhere. Project energetic-smile, service eneba-marketplace-api, root ./backend, Dockerfile builder, all 14 env vars set from the Neon console values, trial plan (30 days or $5 of usage). Public domain: https://eneba-marketplace-api-production.up.railway.app
+
+First deploys failed in the Docker build, and it was a real bug in our Dockerfile: the mbstring extension needs libonig-dev and the apt install list did not have it. The fix is one line, libonig-dev added to the apt list, committed as "Add libonig-dev so the Docker build passes on Railway". Railway redeploys on push automatically.
+
+README and DECISIONS updated in the same round: backend row carries the real Railway URL, the plan is named trial with its limit stated honest in the known limits, and the deploy story records the libonig bug and fix.

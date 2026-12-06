@@ -51,7 +51,8 @@ the same everywhere.
 ## Why Sanctum
 
 Laravel Sanctum personal access tokens. The frontend is a separate
-site (Vercel) from the API (Render), so cookie sessions across domains
+site (Vercel) from the API (Hugging Face Spaces), so cookie sessions
+across domains
 are pain. A Bearer token in the Authorization header is simple, works
 cross domain, and can be explained in one sentence. Passwords are
 hashed with bcrypt through Laravel Hash. Tokens are stored hashed in
@@ -166,6 +167,9 @@ Out, and why:
   use the fallback tile by design.
 - Simulated payment over Stripe test mode: fewer moving parts, the
   interesting logic (key allocation) is ours either way.
-- Render free tier: it sleeps after about 15 minutes idle and takes
-  about a minute to wake. Accepted, it is free, and the health check
-  path is set so the wake up is visible and handled with retries.
+- Hugging Face Spaces free tier: it sleeps after about 48 hours idle
+  and wakes on request, and that first request can be slow. Accepted,
+  it is free and needs no card, which is why it replaced Render
+  (Render wanted a card to create the first free service). The health
+  check path is set so the wake up is visible and handled with
+  retries. The Space serves on PORT 7860, which the host sets.

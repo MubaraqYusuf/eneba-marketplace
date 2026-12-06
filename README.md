@@ -9,7 +9,7 @@ Laravel API on PostgreSQL.
 | Thing | Link |
 |---|---|
 | Live app (Vercel) | https://eneba-marketplace-mubaraqyusuf.vercel.app |
-| Backend API (Render) | Pending. The service eneba-marketplace-api is created in the Render dashboard from this repo, see Deployment. No URL is claimed until it is live |
+| Backend API (Hugging Face Spaces) | Pending. Expected base: https://mubaraqyusuf-eneba-marketplace-api.hf.space - no live claim until it answers |
 | GitHub repo | https://github.com/MubaraqYusuf/eneba-marketplace |
 
 Note on the live URL: the plain eneba-marketplace.vercel.app address is
@@ -67,7 +67,7 @@ Product page with seller offers (desktop):
 | Database | PostgreSQL 16 (Neon in production) | Transactions and row locks for key allocation, pg_trgm for fuzzy search |
 | Auth | Laravel Sanctum tokens | Frontend and API live on different domains, Bearer tokens are simple there |
 | Frontend hosting | Vercel, from this GitHub repo | Auto deploys the frontend folder on every push to main |
-| Backend hosting | Render, Docker, from this GitHub repo | Runs a long lived PHP app, which Vercel does not do properly |
+| Backend hosting | Hugging Face Spaces, Docker, free, no card | Runs a long lived PHP app, which Vercel does not do properly, and Render wanted a card |
 | Cover art | Steam CDN | Real art at 600x900 for the games sold on Steam, checked link by link |
 
 ## Architecture
@@ -76,7 +76,7 @@ Product page with seller offers (desktop):
 Browser (React app on Vercel)
   |  JSON over HTTPS
   v
-Laravel API on Render: routes -> thin controllers -> services -> PostgreSQL (Neon)
+Laravel API on Hugging Face Spaces: routes -> thin controllers -> services -> PostgreSQL (Neon)
                                 Form Requests validate, API Resources shape replies
 ```
 
@@ -170,18 +170,19 @@ Names only. Real values live in the hosting dashboards, never in git.
 | Name | Where | What it is for |
 |---|---|---|
 | VITE_API_BASE_URL | Vercel, frontend build | Base URL of the Laravel API the frontend calls |
-| APP_ENV, APP_DEBUG, APP_KEY, APP_URL | Render, backend | Laravel runtime settings, APP_KEY signs sessions and tokens |
-| DB_CONNECTION | Render, backend | Set to pgsql |
-| DATABASE_URL | Render, backend | Pooled Neon connection string for the app |
-| DATABASE_URL_UNPOOLED | Render, backend | Direct Neon connection, used for migrations |
-| DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, DB_PASSWORD | Render, backend | Split form of the Neon connection, Laravel reads these |
-| FRONTEND_URL | Render, backend | The Vercel site URL |
-| CORS_ALLOWED_ORIGINS | Render, backend | Which frontend origins may call the API |
+| APP_ENV, APP_DEBUG, APP_KEY, APP_URL | Hugging Face Space secrets, backend | Laravel runtime settings, APP_KEY signs sessions and tokens |
+| DB_CONNECTION | Hugging Face Space secrets, backend | Set to pgsql |
+| DATABASE_URL | Hugging Face Space secrets, backend | Pooled Neon connection string for the app |
+| DATABASE_URL_UNPOOLED | Hugging Face Space secrets, backend | Direct Neon connection, used for migrations |
+| DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, DB_PASSWORD | Hugging Face Space secrets, backend | Split form of the Neon connection, Laravel reads these |
+| FRONTEND_URL | Hugging Face Space secrets, backend | The Vercel site URL |
+| CORS_ALLOWED_ORIGINS | Hugging Face Space secrets, backend | Which frontend origins may call the API |
 
 ## Deployment
 
-GitHub is the single source of truth. Both hosts deploy from this repo,
-branch main. Nobody uploads builds by hand.
+GitHub is the single source of truth. Vercel deploys from this repo,
+branch main. The Hugging Face Space is synced from this repo with the
+script in deploy/hf. Nobody uploads builds by hand.
 
 - Vercel: the project eneba-marketplace is linked to this repo, root
   directory frontend, production branch main. A push to main deploys the
@@ -190,13 +191,18 @@ branch main. Nobody uploads builds by hand.
   Neon), free plan, Frankfurt, connected to all environments. That is
   where DATABASE_URL and the other Neon vars come from. Neon free does
   not expire, which is why it was picked over Render Postgres.
-- Render: the service is created in the Render dashboard (workspace
-  My Workspace) from this repo with the render.yaml blueprint in the
-  root: service name eneba-marketplace-api, Docker runtime, root
-  directory backend, free plan, health check path /api/health. The
-  start command in the Dockerfile runs config cache, migrations and the
-  idempotent seed against Neon, then serves on the PORT Render sets.
-  Env vars from the table above are set in the Render dashboard only.
+- Hugging Face Spaces: the API runs in a Space, which is its own git
+  repo. The Space root holds the Dockerfile and the app files from
+  backend/, plus a Space README with docker frontmatter. The prep lives
+  in deploy/hf in this repo: the Space README, a sync script and notes.
+  Flow: clone the Space repo, run deploy/hf/sync.sh with its path to
+  copy backend/ in, set the secrets and variables from the table above
+  in the Space settings (values from the Neon details in Vercel, never
+  in git), then commit and push the Space repo. The start command in
+  the Dockerfile runs config cache, migrations and the idempotent seed
+  against Neon, then serves on PORT 7860, which Spaces sets on its own.
+  Render was the first pick for the backend and was dropped: it wanted
+  a card to create the first free service. Full story in DECISIONS.md.
 
 ## Testing
 
@@ -244,9 +250,9 @@ delivery, order history.
 
 ## Known limits, stated honest
 
-- Render free sleeps after about 15 minutes idle. The first request after
-  that can take about a minute. The health check and retries cover it,
-  but the wait is real.
+- Hugging Face Spaces free sleeps after about 48 hours idle. It wakes
+  on request, and that first request can be slow. The health check and
+  retries cover it, but the wait is real.
 - The plain eneba-marketplace.vercel.app URL is taken by an unrelated
   project. The app uses the team alias listed at the top.
 - Search understands partial names and typos. It does not understand
@@ -256,4 +262,5 @@ delivery, order history.
   and show a designed fallback tile instead.
 - This build machine cannot open a direct TCP connection to Neon (its
   network proxy blocks port 5432), so the Neon link is proven by the
-  Render deploy running migrations and seed against it, not from local.
+  Hugging Face Space start command running migrations and seed against
+  it, not from local.

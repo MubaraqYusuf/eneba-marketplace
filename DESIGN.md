@@ -64,3 +64,40 @@ the card was measured pixel by pixel.
 - Prices use the yellow accent, discounts use the green, sale badges use red.
 - Our wordmark is plain text, our own name styling. No Eneba logo, no
   Eneba font file, no copied assets.
+
+## Benchmark pass, 2026-12-06
+
+Second reference added: a rival submission for the same assignment
+(site eneba-marketplace.vercel.app, repo Nedyz/eneba-marketplace),
+read for the benchmark only. Nothing was copied from it: not code,
+not text, not assets. We matched the finish level and kept our own
+implementation. Where the benchmark is weak we stayed ahead:
+
+- His covers are generated flat blocks. Ours are real Steam covers.
+- His hero is text on a gradient. Ours is a featured game with real
+  cover art, price and CTA, all from the API.
+- His product page is thin. Ours has full descriptions, a details
+  block and a related games rail.
+- His search misses abbreviations like gta (his own known limit).
+  Ours matches aliases as well as titles, with tests.
+- His pagination skips numbers. Ours renders a proper page list
+  with ellipsis logic.
+
+Token changes from this pass, these now win over the older rows:
+
+| Token | Value | Note |
+|---|---|---|
+| Card surface | #1f0a4d | Cards sit on the deep purple, panels stay #351183 |
+| CTA hover | #ffe04d | Lighter yellow on hover, replaces #f0a613 for buttons |
+| Discount green | #84e916 | Discount percent on cards and product page |
+| Stock green | #23c299 | In stock and instant delivery marks |
+| Price | 22px, weight 800 | Card price size, with a small From label above |
+| Card anatomy | platform and region line, From label, big price, struck Was price, green discount percent | Matches the benchmark finish |
+| Corners | Square everywhere | No rounded cards, panels, buttons or inputs. Pills stay only for small badges like Best price |
+| Font | Metropolis, self hosted from the Fontsource package (SIL Open Font Licence), weights 400, 600, 800, fallback Arial and Helvetica | Eneba uses Metropolis. The rival measured the same font. Self hosting the open licence font is legal and reliable, no external font CDN at run time |
+| Hover | Card lifts slightly and the cover zooms a touch. Search focus ring is yellow | Subtle, no underline only states |
+| Content width | 1200px content, 1240px outer with the 20px side padding | Same as the verified Eneba container rule |
+
+Offers table rule from this pass: the cheapest in stock offer row
+gets a yellow left border and a Best price pill. Sold out rows stay
+visible and dimmed.

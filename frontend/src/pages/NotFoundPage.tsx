@@ -10,7 +10,7 @@ export default function NotFoundPage() {
       </p>
       <Link
         to="/store"
-        className="mt-6 rounded-lg bg-accent px-6 py-3 font-extrabold text-deep hover:bg-accent-hover"
+        className="mt-6 rounded-none bg-accent px-6 py-3 font-extrabold text-deep hover:bg-accent-hover"
       >
         Go to the store
       </Link>

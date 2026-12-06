@@ -46,7 +46,7 @@ function Group({
 export default function FilterPanel({ facets, filters, onChange }: Props) {
   const prices = [15, 25, 40, 60]
   return (
-    <div className="rounded-xl bg-panel px-4 pb-4">
+    <div className="rounded-none bg-panel px-4 pb-4">
       <Group
         title="Platform"
         options={facets.platforms}

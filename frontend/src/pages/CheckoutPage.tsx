@@ -51,7 +51,7 @@ export default function CheckoutPage() {
   if (result) {
     return (
       <main className="mx-auto w-full max-w-2xl px-5 py-10">
-        <div className="rounded-xl bg-panel p-6">
+        <div className="rounded-none bg-panel p-6">
           <h1 className="flex items-center gap-2 text-2xl font-extrabold text-ink">
             <KeyRound className="h-7 w-7 text-deal" aria-hidden /> Payment went through
           </h1>
@@ -61,7 +61,7 @@ export default function CheckoutPage() {
           </p>
           <ul className="mt-5 space-y-3">
             {result.keys.map((k) => (
-              <li key={k.key} className="rounded-lg bg-deep px-4 py-3">
+              <li key={k.key} className="rounded-none bg-deep px-4 py-3">
                 <p className="text-sm font-semibold text-ink">{k.product}</p>
                 <p className="mt-1 select-all font-mono text-base font-bold tracking-wide text-accent">
                   {k.key}
@@ -71,7 +71,7 @@ export default function CheckoutPage() {
           </ul>
           <Link
             to="/orders"
-            className="mt-6 inline-block rounded-lg bg-accent px-5 py-2.5 font-extrabold text-deep hover:bg-accent-hover"
+            className="mt-6 inline-block rounded-none bg-accent px-5 py-2.5 font-extrabold text-deep hover:bg-accent-hover"
           >
             See order history
           </Link>
@@ -86,7 +86,7 @@ export default function CheckoutPage() {
       {items.length === 0 ? (
         <EmptyState title="Nothing to check out" message="Your cart is empty. Add a game first, then come back here." />
       ) : (
-        <form onSubmit={onSubmit} className="rounded-xl bg-panel p-6">
+        <form onSubmit={onSubmit} className="rounded-none bg-panel p-6">
           <ul className="mb-5 space-y-2">
             {items.map((item) => (
               <li key={item.offerId} className="flex justify-between text-sm">
@@ -102,7 +102,7 @@ export default function CheckoutPage() {
             <span className="text-accent">EUR {total.toFixed(2)}</span>
           </p>
           {error && (
-            <p role="alert" className="mb-4 rounded-lg bg-sale/20 px-3 py-2 text-sm font-semibold text-ink">
+            <p role="alert" className="mb-4 rounded-none bg-sale/20 px-3 py-2 text-sm font-semibold text-ink">
               {error}
             </p>
           )}
@@ -113,7 +113,7 @@ export default function CheckoutPage() {
               inputMode="numeric"
               value={card}
               onChange={(e) => setCard(e.target.value)}
-              className="mt-1 h-11 w-full rounded-lg bg-light px-3 font-mono text-deep focus:outline-none focus:ring-2 focus:ring-accent"
+              className="mt-1 h-11 w-full rounded-none bg-light px-3 font-mono text-deep focus:outline-none focus:ring-2 focus:ring-accent"
             />
           </label>
           <p className="mb-5 text-xs text-muted">
@@ -123,7 +123,7 @@ export default function CheckoutPage() {
           <button
             type="submit"
             disabled={busy}
-            className="w-full rounded-lg bg-accent py-3 font-extrabold text-deep hover:bg-accent-hover disabled:opacity-50"
+            className="w-full rounded-none bg-accent py-3 font-extrabold text-deep hover:bg-accent-hover disabled:opacity-50"
           >
             {busy ? 'Processing payment...' : `Pay EUR ${total.toFixed(2)}`}
           </button>

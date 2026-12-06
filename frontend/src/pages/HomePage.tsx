@@ -9,11 +9,33 @@ import { useFacets, useHomeBlock } from '../features/catalog/hooks'
 
 function RailSkeleton() {
   return (
-    <div className="mx-auto flex w-full max-w-[1240px] gap-4 overflow-hidden px-5 py-6">
-      {Array.from({ length: 5 }).map((_, i) => (
-        <SkeletonCard key={i} />
-      ))}
+    <div className="mx-auto w-full max-w-[1240px] px-5 py-4">
+      <div className="mb-3 h-7 w-44 animate-pulse bg-panel" />
+      <div className="flex gap-4 overflow-hidden">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <SkeletonCard key={i} />
+        ))}
+      </div>
     </div>
+  )
+}
+
+function HeroSkeleton() {
+  // Same box as the loaded hero, so the page does not jump when the
+  // hero block arrives. This was the biggest layout shift in Lighthouse.
+  return (
+    <section className="mx-auto w-full max-w-[1240px] px-5 pt-6" aria-hidden>
+      <div className="grid overflow-hidden bg-panel tablet:grid-cols-[300px_1fr]">
+        <div className="aspect-[2/3] w-full animate-pulse bg-elevated tablet:aspect-auto tablet:min-h-[450px]" />
+        <div className="flex flex-col justify-center gap-3 p-6 tablet:p-10">
+          <div className="h-4 w-40 animate-pulse bg-elevated" />
+          <div className="h-10 w-3/4 animate-pulse bg-elevated" />
+          <div className="h-4 w-1/2 animate-pulse bg-elevated" />
+          <div className="h-8 w-36 animate-pulse bg-elevated" />
+          <div className="h-12 w-32 animate-pulse bg-elevated" />
+        </div>
+      </div>
+    </section>
   )
 }
 
@@ -33,7 +55,7 @@ function BlockRail({ blockKey, storeLink }: { blockKey: 'best-sellers' | 'deals'
 
 function Hero() {
   const { data, isLoading, isError, error, refetch } = useHomeBlock('hero')
-  if (isLoading) return <RailSkeleton />
+  if (isLoading) return <HeroSkeleton />
   if (isError) {
     return (
       <div className="mx-auto w-full max-w-[1240px] px-5 py-6">
@@ -41,14 +63,15 @@ function Hero() {
       </div>
     )
   }
-  const featured = data?.products[0]
+  // Prefer a featured game with real cover art, the hero is visual first.
+  const featured = data?.products.find((p) => p.cover_image_url) ?? data?.products[0]
   if (!featured) return null
   return (
     <section className="mx-auto w-full max-w-[1240px] px-5 pt-6">
-      <div className="grid overflow-hidden rounded-xl bg-panel tablet:grid-cols-[220px_1fr]">
+      <div className="grid overflow-hidden rounded-none bg-panel tablet:grid-cols-[300px_1fr]">
         <CoverImage url={featured.cover_image_url} title={featured.title} />
         <div className="flex flex-col justify-center gap-3 p-6 tablet:p-10">
-          <p className="text-sm font-bold uppercase tracking-wide text-deal">{data.block?.title}</p>
+          <p className="text-sm font-bold uppercase tracking-wide text-deal">{data?.block?.title}</p>
           <h1 className="text-3xl font-extrabold leading-tight text-ink tablet:text-4xl">{featured.title}</h1>
           <p className="max-w-lg text-sm text-secondary">
             Compare sellers, pick the best price, and get your key the second you pay. No waiting, no
@@ -64,7 +87,7 @@ function Hero() {
           <div>
             <Link
               to={`/product/${featured.slug}`}
-              className="inline-block rounded-lg bg-accent px-6 py-3 text-base font-extrabold text-deep hover:bg-accent-hover"
+              className="inline-block rounded-none bg-accent px-6 py-3 text-base font-extrabold text-deep hover:bg-accent-hover"
             >
               View offers
             </Link>
@@ -90,7 +113,7 @@ function CategoryTiles() {
           <Link
             key={tile.label}
             to={tile.to}
-            className="flex items-center gap-2 rounded-xl bg-panel px-4 py-4 text-sm font-bold text-ink hover:bg-elevated"
+            className="flex items-center gap-2 rounded-none bg-panel px-4 py-4 text-sm font-bold text-ink hover:bg-elevated"
           >
             <Gamepad2 className="h-5 w-5 shrink-0 text-accent" aria-hidden />
             {tile.label}
@@ -111,7 +134,7 @@ function TrustStrip() {
     <section className="mx-auto w-full max-w-[1240px] px-5 py-6">
       <div className="grid gap-3 tablet:grid-cols-3">
         {items.map((item) => (
-          <div key={item.title} className="rounded-xl bg-panel p-5">
+          <div key={item.title} className="rounded-none bg-panel p-5">
             <item.icon className="mb-2 h-7 w-7 text-accent" aria-hidden />
             <h3 className="font-bold text-ink">{item.title}</h3>
             <p className="mt-1 text-sm text-secondary">{item.text}</p>

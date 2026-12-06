@@ -30,14 +30,14 @@ export default function LoginPage() {
 
   return (
     <main className="mx-auto w-full max-w-md px-5 py-10">
-      <form onSubmit={onSubmit} className="rounded-xl bg-panel p-6">
+      <form onSubmit={onSubmit} className="rounded-none bg-panel p-6">
         <h1 className="mb-1 text-2xl font-extrabold text-ink">Sign in</h1>
         <p className="mb-5 text-sm text-secondary">
           You need an account to check out and see your keys. Demo account is filled in for you.
         </p>
-        {notice && <p className="mb-4 rounded-lg bg-elevated px-3 py-2 text-sm text-accent">{notice}</p>}
+        {notice && <p className="mb-4 rounded-none bg-elevated px-3 py-2 text-sm text-accent">{notice}</p>}
         {error && (
-          <p role="alert" className="mb-4 rounded-lg bg-sale/20 px-3 py-2 text-sm font-semibold text-ink">
+          <p role="alert" className="mb-4 rounded-none bg-sale/20 px-3 py-2 text-sm font-semibold text-ink">
             {error}
           </p>
         )}
@@ -48,7 +48,7 @@ export default function LoginPage() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 h-11 w-full rounded-lg bg-light px-3 text-deep focus:outline-none focus:ring-2 focus:ring-accent"
+            className="mt-1 h-11 w-full rounded-none bg-light px-3 text-deep focus:outline-none focus:ring-2 focus:ring-accent"
           />
         </label>
         <label className="mb-5 block text-sm font-semibold text-secondary">
@@ -58,13 +58,13 @@ export default function LoginPage() {
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 h-11 w-full rounded-lg bg-light px-3 text-deep focus:outline-none focus:ring-2 focus:ring-accent"
+            className="mt-1 h-11 w-full rounded-none bg-light px-3 text-deep focus:outline-none focus:ring-2 focus:ring-accent"
           />
         </label>
         <button
           type="submit"
           disabled={busy}
-          className="w-full rounded-lg bg-accent py-3 font-extrabold text-deep hover:bg-accent-hover disabled:opacity-50"
+          className="w-full rounded-none bg-accent py-3 font-extrabold text-deep hover:bg-accent-hover disabled:opacity-50"
         >
           {busy ? 'Signing in...' : 'Sign in'}
         </button>

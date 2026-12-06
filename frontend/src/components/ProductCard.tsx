@@ -8,7 +8,7 @@ export default function ProductCard({ product }: { product: ProductDto }) {
   return (
     <Link
       to={`/product/${product.slug}`}
-      className="group block min-w-[160px] max-w-[220px] shrink-0 overflow-hidden rounded-lg bg-panel transition-colors hover:bg-elevated tablet:min-w-[180px]"
+      className="group block min-w-[160px] max-w-[220px] shrink-0 overflow-hidden rounded-none bg-deep transition duration-200 hover:-translate-y-1 hover:bg-elevated tablet:min-w-[180px]"
     >
       <CoverImage url={product.cover_image_url} title={product.title} />
       <div className="space-y-2 p-3">

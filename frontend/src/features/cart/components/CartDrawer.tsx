@@ -15,7 +15,7 @@ export default function CartDrawer() {
       <aside className="absolute right-0 top-0 flex h-full w-full max-w-sm flex-col bg-drawer shadow-xl">
         <div className="flex items-center justify-between border-b border-elevated px-5 py-4">
           <h2 className="text-lg font-extrabold text-ink">Your cart</h2>
-          <button type="button" onClick={closeCart} aria-label="Close" className="rounded-lg bg-elevated p-2 text-ink">
+          <button type="button" onClick={closeCart} aria-label="Close" className="rounded-none bg-elevated p-2 text-ink">
             <X className="h-5 w-5" aria-hidden />
           </button>
         </div>
@@ -25,8 +25,8 @@ export default function CartDrawer() {
             <p className="text-sm text-secondary">Your cart is empty. Games you add will show up here.</p>
           )}
           {items.map((item) => (
-            <div key={item.offerId} className="flex gap-3 rounded-xl bg-panel p-3">
-              <div className="w-12 shrink-0 overflow-hidden rounded">
+            <div key={item.offerId} className="flex gap-3 rounded-none bg-panel p-3">
+              <div className="w-12 shrink-0 overflow-hidden rounded-none">
                 <CoverImage url={item.coverImageUrl} title={item.title} />
               </div>
               <div className="min-w-0 flex-1">
@@ -40,7 +40,7 @@ export default function CartDrawer() {
                 type="button"
                 onClick={() => remove(item.offerId)}
                 aria-label={`Remove ${item.title} from cart`}
-                className="self-start rounded-lg bg-elevated p-2 text-secondary hover:text-sale"
+                className="self-start rounded-none bg-elevated p-2 text-secondary hover:text-sale"
               >
                 <Trash2 className="h-4 w-4" aria-hidden />
               </button>
@@ -57,7 +57,7 @@ export default function CartDrawer() {
             <Link
               to="/checkout"
               onClick={closeCart}
-              className="block rounded-lg bg-accent py-3 text-center text-base font-extrabold text-deep hover:bg-accent-hover"
+              className="block rounded-none bg-accent py-3 text-center text-base font-extrabold text-deep hover:bg-accent-hover"
             >
               Go to checkout
             </Link>

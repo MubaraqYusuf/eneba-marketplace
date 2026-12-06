@@ -20,7 +20,7 @@ export default function OrdersPage() {
     <main className="mx-auto w-full max-w-3xl px-5 py-8">
       <h1 className="mb-5 text-2xl font-extrabold text-ink">Your orders</h1>
 
-      {isLoading && <div className="h-48 animate-pulse rounded-xl bg-panel" />}
+      {isLoading && <div className="h-48 animate-pulse rounded-none bg-panel" />}
       {isError && <ErrorState message={error.message} onRetry={() => void refetch()} />}
 
       {data && data.orders.length === 0 && (
@@ -30,7 +30,7 @@ export default function OrdersPage() {
       {data && data.orders.length > 0 && (
         <div className="space-y-4">
           {data.orders.map((order) => (
-            <article key={order.id} className="rounded-xl bg-panel p-5">
+            <article key={order.id} className="rounded-none bg-panel p-5">
               <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-bold text-ink">Order {order.id}</h2>
                 <p className="text-sm text-secondary">
@@ -41,7 +41,7 @@ export default function OrdersPage() {
               </header>
               <ul className="space-y-2">
                 {order.items.map((item) => (
-                  <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-deep px-3 py-2">
+                  <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-none bg-deep px-3 py-2">
                     {item.product_slug ? (
                       <Link to={`/product/${item.product_slug}`} className="text-sm font-semibold text-ink hover:text-accent">
                         {item.product}

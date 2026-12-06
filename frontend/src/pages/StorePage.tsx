@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import EmptyState from '../components/EmptyState'
 import ErrorState from '../components/ErrorState'
+import Pagination from '../components/Pagination'
 import ProductCard from '../components/ProductCard'
 import SkeletonCard from '../components/SkeletonCard'
 import FilterPanel from '../features/catalog/components/FilterPanel'
@@ -16,16 +17,34 @@ const SORTS = [
   { value: 'name', label: 'Name, A to Z' },
 ]
 
+/**
+ * Store state lives in the URL. Filters, sort and page are read from
+ * the query params and every change writes back to them, so links
+ * are shareable and the back button works. There is no local copy
+ * of the filters to drift out of sync.
+ */
 export default function StorePage() {
-  const [params] = useSearchParams()
-  const [filters, setFilters] = useState<ProductFilters>(() => ({
-    platform: params.get('platform') ? [params.get('platform') as string] : [],
-    region: [],
-    genre: params.get('genre') ? [params.get('genre') as string] : [],
-    maxPrice: null,
+  const [params, setParams] = useSearchParams()
+
+  const filters: ProductFilters = {
+    platform: params.getAll('platform'),
+    region: params.getAll('region'),
+    genre: params.getAll('genre'),
+    maxPrice: params.get('max_price') ? Number(params.get('max_price')) : null,
     sort: params.get('sort') ?? 'popular',
-    page: 1,
-  }))
+    page: Math.max(1, Number(params.get('page') ?? '1') || 1),
+  }
+
+  function setFilters(next: ProductFilters) {
+    const out = new URLSearchParams()
+    next.platform.forEach((v) => out.append('platform', v))
+    next.region.forEach((v) => out.append('region', v))
+    next.genre.forEach((v) => out.append('genre', v))
+    if (next.maxPrice !== null) out.set('max_price', String(next.maxPrice))
+    if (next.sort !== 'popular') out.set('sort', next.sort)
+    if (next.page > 1) out.set('page', String(next.page))
+    setParams(out)
+  }
 
   const { data, isLoading, isError, error, refetch } = useProducts(filters)
   const facets = data?.facets
@@ -39,7 +58,7 @@ export default function StorePage() {
           {facets ? (
             <FilterPanel facets={facets} filters={filters} onChange={setFilters} />
           ) : (
-            <div className="h-64 animate-pulse rounded-xl bg-panel" />
+            <div className="h-64 animate-pulse rounded-none bg-panel" />
           )}
         </aside>
 
@@ -53,7 +72,7 @@ export default function StorePage() {
               <select
                 value={filters.sort}
                 onChange={(e) => setFilters({ ...filters, sort: e.target.value, page: 1 })}
-                className="rounded-lg bg-panel px-3 py-2 text-sm font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-accent"
+                className="rounded-none bg-panel px-3 py-2 text-sm font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-accent"
               >
                 {SORTS.map((s) => (
                   <option key={s.value} value={s.value}>
@@ -90,28 +109,12 @@ export default function StorePage() {
                   </div>
                 ))}
               </div>
-              {data && data.meta.last_page > 1 && (
-                <div className="mt-6 flex items-center justify-center gap-3">
-                  <button
-                    type="button"
-                    disabled={filters.page <= 1}
-                    onClick={() => setFilters({ ...filters, page: filters.page - 1 })}
-                    className="rounded-lg bg-panel px-4 py-2 text-sm font-bold text-ink disabled:opacity-40"
-                  >
-                    Previous
-                  </button>
-                  <span className="text-sm text-secondary">
-                    Page {data.meta.current_page} of {data.meta.last_page}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={filters.page >= data.meta.last_page}
-                    onClick={() => setFilters({ ...filters, page: filters.page + 1 })}
-                    className="rounded-lg bg-panel px-4 py-2 text-sm font-bold text-ink disabled:opacity-40"
-                  >
-                    Next
-                  </button>
-                </div>
+              {data && (
+                <Pagination
+                  current={data.meta.current_page}
+                  last={data.meta.last_page}
+                  onChange={(page) => setFilters({ ...filters, page })}
+                />
               )}
             </>
           )}

@@ -22,9 +22,9 @@ Cut, and why:
 ## Hosting split
 
 - Frontend goes on Vercel, project name eneba-marketplace. The public link we submit is the Vercel link.
-- Vercel does not run Laravel properly, it is built for frontend and serverless, not a long running PHP app. So the backend goes on Render or a similar host that runs PHP and Docker.
-- Database is Neon PostgreSQL, created through Vercel (Storage, Create Database, Neon). Neon gives one DATABASE_URL. The Vercel project gets it injected for the frontend project, and the same Neon database is used by the Laravel backend on Render through its DB settings. No real DATABASE_URL or any secret is ever committed to git, only .env.example placeholders.
-- Status at Milestone 1: code is deploy ready (backend Dockerfile and render.yaml are in the repo). Vercel deploy is attempted in Milestone 1. Render signup is done by Sunshine in the browser, the backend deploy follows once that account is ready.
+- Vercel does not run Laravel properly, it is built for frontend and serverless, not a long running PHP app. So the backend goes on a host that runs PHP and Docker. That host is now Hugging Face Spaces, see the host switch entry at the end of this file. It was Render before that switch.
+- Database is Neon PostgreSQL, created through Vercel (Storage, Create Database, Neon). Neon gives one DATABASE_URL. The Vercel project gets it injected for the frontend project, and the same Neon database is used by the Laravel backend on Hugging Face Spaces through its Space secrets and variables. No real DATABASE_URL or any secret is ever committed to git, only .env.example placeholders.
+- Status at Milestone 1: code was deploy ready (backend Dockerfile in the repo, a render.yaml was added then and removed later when Render was dropped). Vercel deploy was attempted in Milestone 1.
 
 ## Data model calls
 
@@ -48,10 +48,20 @@ Cut, and why:
 - Frontend stack: Tailwind CSS v4 (tokens live in CSS variables from DESIGN.md), React Router, TanStack Query, lucide icons. TypeScript strict was already on and stays on.
 - Frontend structure is feature based: features/catalog, features/product, features/cart, features/auth, features/orders, plus shared components, one typed API client, DTO types in one place. No fetch calls in page components. Cart and auth are the only global state, everything else is server state in TanStack Query. Reason: server data is shared and goes stale, Query handles that. Cart and auth are session data, context is enough.
 - Backend structure: routes only map, controllers stay thin, Form Requests do all validation, services hold the logic (HomeBlockService, CatalogService, SearchService, OfferService, AuthService, CheckoutService, OrderService), API Resources shape every response. No repository layer for show. The only complex query, fuzzy search, hides inside SearchService.
-- Auth: Laravel Sanctum personal access tokens, picked over cookie sessions because the frontend and API live on different domains (Vercel and Render). Passwords hashed with Laravel Hash.
+- Auth: Laravel Sanctum personal access tokens, picked over cookie sessions because the frontend and API live on different domains (Vercel and Hugging Face Spaces). Passwords hashed with Laravel Hash.
 - Data integrity in the database, not just in code: unique slug, email and key value; check constraints on key status and order status; stock can never go below zero; trigram index on product titles; index on offers product plus price; index on keys offer plus status; orders indexed by user.
 - Tests use factories, not seed data, so they do not break when seed data changes. Test database is a local PostgreSQL database called eneba_test.
 - Neon connection split: migrations use the direct connection (DATABASE_URL_UNPOOLED, no pooler), the app can use the pooled DATABASE_URL. Direct is the reliable one for schema changes. One less surprise at deploy time.
-- Honest limit found in testing: this build machine cannot open a direct TCP connection to Neon on port 5432, its network proxy answers instead (checked with psql and openssl, same failure). So the local against Neon test could not run from here. The connection string shape was verified, and migrations plus seed run on Render at service start, which is where the Neon link gets its live proof.
-- GitHub is the single source of truth. Vercel deploys the frontend from the repo, Render deploys the backend from the same repo. No more direct uploads.
+- Honest limit found in testing: this build machine cannot open a direct TCP connection to Neon on port 5432, its network proxy answers instead (checked with psql and openssl, same failure). So the local against Neon test could not run from here. The connection string shape was verified, and migrations plus seed run on Hugging Face Spaces at service start, which is where the Neon link gets its live proof.
+- GitHub is the single source of truth. Vercel deploys the frontend from the repo, and the backend on Hugging Face Spaces is synced from the backend folder of the same repo with the script in deploy/hf. No more direct uploads.
 - The old cover_label and cover_gradient columns stay in the database for now. The frontend no longer uses them. Removing them is a cleanup for a later step, not worth a risky migration mid rebuild.
+
+## Host switch, 2026-12-06
+
+- Backend host is now Hugging Face Spaces. Render is dropped.
+- Why: Render demanded a card to create the first free web service, with a $1.00 temporary validation hold. Sunshine chose no card. Hugging Face Spaces runs our Docker backend on the free CPU tier with no card.
+- How it works: a Space is its own git repo. Its root holds the Dockerfile and the app files from backend/, plus a Space README with docker frontmatter. The prep for that lives in deploy/hf in this repo: the Space README, a sync script that copies backend/ into a Space checkout, and the deploy notes. The Space creation itself is done by Sunshine in the browser.
+- Spaces sets PORT=7860 on its own. No code change was needed, the Dockerfile already serves on the PORT the host gives it. The start command still runs config cache, migrations and the idempotent seed against Neon before it serves.
+- Env vars keep the same names as the old list. On Hugging Face they are set as Space secrets and variables in the Space settings, values from the Neon details in Vercel only. No real value is written in this repo.
+- Trade off: free Spaces sleep after about 48 hours idle and wake on request. The first request after a sleep can be slow. Accepted, it is free and the wake is automatic.
+- render.yaml was removed from the repo in this same work, because Render is dropped and Hugging Face Spaces is the host now. Keeping it would point a reviewer at the wrong host.

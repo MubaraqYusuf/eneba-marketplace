@@ -268,6 +268,12 @@ delivery, order history.
   and it is stated here instead of hidden.
 - The plain eneba-marketplace.vercel.app URL is taken by an unrelated
   project. The app uses the team alias listed at the top.
+- API latency: the API serves with OPcache and parallel workers, and
+  parallel page requests no longer queue behind each other. A single
+  call still pays a per request database connection to the Neon
+  pooler, so individual responses land in about 1 to 3 seconds from
+  the checks in AGENT_LOG.md. Same region hosting for the API and the
+  database is the fix if this grows past a demo.
 - Search understands partial names, typos and the seeded alias list
   (gta, rdr2, fifa, cod and friends). It does not understand synonyms
   or meaning beyond that list. "Football game" will not find a

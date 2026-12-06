@@ -210,3 +210,23 @@ The direct connection fix got migrations through on Railway, then the deploy sat
 Fix: the seeder now builds rows as plain arrays and writes them in chunks. Upsert for sellers, products, homepage blocks and the demo user, each on its unique column. insertOrIgnore for product platforms and for the 2,280 digital keys, in chunks of 1000. Offers have no unique constraint to upsert against, so they get a bulk read, chunked inserts for new rows, and one UPDATE joined on a VALUES list per chunk for changed rows. Ids are read back with bulk selects keyed by slug, by name, and by the offer composite of product, seller and region. Timestamps are set by hand because bulk writes do not manage them. The data generation logic is untouched, only the write path changed.
 
 Local proof on this machine: php artisan migrate:fresh --seed took 2.05 seconds wall in total, the seeder itself 497 ms. Counts after: products 54, sellers 8, offers 187, digital keys 2,280, product platforms 151, homepage blocks 5, users 1. Second db:seed run: 488 ms, counts identical, no duplicate slugs or key values, and offer stock sums to 2,280, matching the key count. Spot checks match the old seeder output exactly: first product elden-ring with sales count 9169 and its Steam cover URL, first offer 49.19 with 5 keys, key format ENEBA-00001-00001-00001. The offer update path was tested by hand: the price and stock of offer 1 were changed in the database and a reseed restored 49.19 and 5. Full test suite after the rewrite: 15 passed, 54 assertions, same as before. Committed as "Seed with chunked bulk writes so remote seeding finishes in seconds". Railway redeploys on push.
+
+## Speed fix and live signup proof, 2026-12-07
+
+The live API was up but slow: health answered in 1.2 to 1.6s and products in about 3.2s from the checks here. Root cause: the Dockerfile served with php artisan serve, the PHP built-in server. It is single threaded by default, so the five home block requests queued one behind another, and with no OPcache every request recompiled everything.
+
+Fix in backend/Dockerfile, committed as "Serve the API with OPcache and parallel workers":
+- An opcache.ini with opcache.enable=1, opcache.enable_cli=1 (the built-in server runs under the CLI SAPI, so enable_cli is the one that matters), memory 128, max files 10000, validate_timestamps=0.
+- PHP_CLI_SERVER_WORKERS=8 on the serve step. One correction found in local testing: artisan serve ignores the workers variable without --no-reload, it warns and falls back to a single server, so the serve step carries --no-reload.
+- php artisan route:cache added after config:cache. It runs clean locally and live, no closure route problem.
+- Start order unchanged: migrate and seed on the direct connection, then config:cache, then route:cache, then serve.
+
+Local proof, server run the container way against local PostgreSQL: health 0.02 to 0.04s, the five home blocks in parallel finished in 0.15s total, about the slowest single one instead of their sum. Test suite after: 15 passed, 54 assertions.
+
+Live proof after the Railway redeploy:
+- Health three times: 1.23s, 1.20s, 1.43s. Products: 3.4s. Stated honest: per request latency from this network did not drop. The curl breakdown shows TLS done at 0.09s and the rest is time to first byte, so the remaining wait is on the server side path, most likely the per request database connection to the Neon pooler. OPcache and workers do not fix that, and it is recorded here instead of hidden.
+- The queueing is fixed, and that was the user facing pain: the five home blocks fired in parallel finished in 2.9s total, while the same five one by one took 2.2 to 2.6s each, about 11.9s summed. Before this fix they landed staggered seconds apart. The home page now loads its blocks together.
+
+Live signup proof, Playwright against the live site: registered a fresh account (perf-check-81484583@example.com) through the UI, the header showed the user name Perf Check with Orders and Log out and no Sign in link, register submit settled in about 2.1s. Logged out, Sign in link came back. Logged in again with the same account, signed in header again, about 1.8s. Signup was never broken at the API level, this proves the UI path end to end.
+
+One real bug found by that test: deep links were broken. Loading /register, /login or /store directly returned a Vercel 404, because the project had no SPA fallback rewrite. Client side navigation worked, a fresh page load did not. Fixed with frontend/vercel.json carrying one rewrite of everything to /index.html (static files still win, Vercel checks the filesystem first), committed as "Add the SPA fallback rewrite so deep links load".

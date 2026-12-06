@@ -9,7 +9,7 @@ Laravel API on PostgreSQL.
 | Thing | Link |
 |---|---|
 | Live app (Vercel) | https://eneba-marketplace-mubaraqyusuf.vercel.app |
-| Backend API (Koyeb) | Pending. The Koyeb service is being created from this repo, see Deployment. No URL is claimed until the real Koyeb URL lands |
+| Backend API (Railway) | Pending. The Railway service is being created from this repo, see Deployment. No URL is claimed until the real Railway URL lands |
 | GitHub repo | https://github.com/MubaraqYusuf/eneba-marketplace |
 
 Note on the live URL: the plain eneba-marketplace.vercel.app address is
@@ -72,7 +72,7 @@ Product page with seller offers (desktop):
 | Database | PostgreSQL 16 (Neon in production) | Transactions and row locks for key allocation, pg_trgm for fuzzy search |
 | Auth | Laravel Sanctum tokens | Frontend and API live on different domains, Bearer tokens are simple there |
 | Frontend hosting | Vercel, from this GitHub repo | Auto deploys the frontend folder on every push to main |
-| Backend hosting | Koyeb, Docker from this GitHub repo, free forever instance | Runs a long lived PHP app, which Vercel does not do properly, free and no card |
+| Backend hosting | Railway, Docker from this GitHub repo, free plan | Runs a long lived PHP app, which Vercel does not do properly, free plan and no card |
 | Cover art | Steam CDN | Real art at 600x900 for the games sold on Steam, checked link by link |
 
 ## Architecture
@@ -81,7 +81,7 @@ Product page with seller offers (desktop):
 Browser (React app on Vercel)
   |  JSON over HTTPS
   v
-Laravel API on Koyeb: routes -> thin controllers -> services -> PostgreSQL (Neon)
+Laravel API on Railway: routes -> thin controllers -> services -> PostgreSQL (Neon)
                                 Form Requests validate, API Resources shape replies
 ```
 
@@ -175,42 +175,45 @@ Names only. Real values live in the hosting dashboards, never in git.
 | Name | Where | What it is for |
 |---|---|---|
 | VITE_API_BASE_URL | Vercel, frontend build | Base URL of the Laravel API the frontend calls |
-| APP_ENV, APP_DEBUG, APP_KEY, APP_URL | Koyeb service settings, backend | Laravel runtime settings, APP_KEY signs sessions and tokens |
-| DB_CONNECTION | Koyeb service settings, backend | Set to pgsql |
-| DATABASE_URL | Koyeb service settings, backend | Pooled Neon connection string for the app |
-| DATABASE_URL_UNPOOLED | Koyeb service settings, backend | Direct Neon connection, used for migrations |
-| DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, DB_PASSWORD | Koyeb service settings, backend | Split form of the Neon connection, Laravel reads these |
-| FRONTEND_URL | Koyeb service settings, backend | The Vercel site URL |
-| CORS_ALLOWED_ORIGINS | Koyeb service settings, backend | Which frontend origins may call the API |
+| APP_ENV, APP_DEBUG, APP_KEY, APP_URL | Railway service settings, backend | Laravel runtime settings, APP_KEY signs sessions and tokens |
+| DB_CONNECTION | Railway service settings, backend | Set to pgsql |
+| DATABASE_URL | Railway service settings, backend | Pooled Neon connection string for the app |
+| DATABASE_URL_UNPOOLED | Railway service settings, backend | Direct Neon connection, used for migrations |
+| DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, DB_PASSWORD | Railway service settings, backend | Split form of the Neon connection, Laravel reads these |
+| FRONTEND_URL | Railway service settings, backend | The Vercel site URL |
+| CORS_ALLOWED_ORIGINS | Railway service settings, backend | Which frontend origins may call the API |
 
 ## Deployment
 
 GitHub is the single source of truth. Vercel deploys the frontend
-from this repo, branch main, and Koyeb deploys the backend from the
+from this repo, branch main, and Railway deploys the backend from the
 same repo. Nobody uploads builds by hand.
 
 - Vercel: the project eneba-marketplace is linked to this repo, root
   directory frontend, production branch main. A push to main deploys the
   frontend on its own.
-- Neon: the live database was created directly at neon.tech (GitHub
-  sign in, project eneba-marketplace, Frankfurt, free plan). Its
-  values go into the Koyeb service settings only. An earlier Neon
-  database created through Vercel is not used anymore: its reveal
-  flow demands a fresh email code every few minutes, which kept
-  expiring mid task and made scripted deploys impractical. The data
-  is seed only, so a fresh database costs nothing, migrations and
-  seed fill it on deploy. Neon free does not expire, which is why it
-  was picked over Render Postgres.
-- Koyeb: the service is created from this repo (GitHub sign up,
-  Frankfurt, free forever instance, no card), builder Docker, root
-  directory backend, so it builds the backend Dockerfile. Env vars
-  from the table above are set in the Koyeb service settings only,
-  values from the neon.tech project. The start command in the
-  Dockerfile runs config cache, migrations and the idempotent seed
-  against Neon, then serves on the PORT Koyeb sets. Two hosts were
-  dropped to get here: Render wanted a card to create the first free
-  service, and Hugging Face Docker Spaces on free CPU now need a
-  paid PRO plan. Full story in DECISIONS.md.
+- Neon: the live database is the original Neon project created
+  through Vercel (project snowy-dew-94354895, free plan). Its pooled
+  and direct connection strings are shown openly in the Neon console
+  Connect panel, so deploy values are read from there and set in the
+  Railway service settings only, never in git. Scripted deploys read
+  the values from the Neon console because the Vercel reveal gate
+  expires codes mid task. A plan to create a fresh Neon project was
+  dropped: this project is the database, and the New project button
+  is disabled in the Vercel linked org anyway. Neon free does not
+  expire, which is why it was picked over Render Postgres.
+- Railway: the service is created from this repo (GitHub sign up,
+  free plan, no card), builder Docker, root directory backend, so it
+  builds the backend Dockerfile. Env vars from the table above are
+  set in the Railway service settings only, values read from the
+  Neon console. The start command in the Dockerfile runs config
+  cache, migrations and the idempotent seed against Neon, then
+  serves on the PORT Railway sets. Three hosts were dropped to get
+  here: Render wanted a card to create the first free service,
+  Hugging Face Docker Spaces on free CPU now need a paid PRO plan,
+  and the Koyeb console is gutted after the Mistral takeover, only
+  an announcement page, no service creation possible. Full story in
+  DECISIONS.md.
 
 ## Testing
 
@@ -258,9 +261,10 @@ delivery, order history.
 
 ## Known limits, stated honest
 
-- The Koyeb free instance scales to zero after about 1 hour idle.
-  It wakes on request, and that first request can be slow. The health
-  check and retries cover it, but the wait is real.
+- Railway runs on a free plan with usage limits. A demo of this size
+  fits inside them, but heavy use could exhaust the free allowance
+  and pause the backend until the allowance resets. No exact numbers
+  are claimed here, the Railway dashboard shows the live allowance.
 - The plain eneba-marketplace.vercel.app URL is taken by an unrelated
   project. The app uses the team alias listed at the top.
 - Search understands partial names, typos and the seeded alias list
@@ -272,5 +276,5 @@ delivery, order history.
   and show a designed fallback tile instead.
 - This build machine cannot open a direct TCP connection to Neon (its
   network proxy blocks port 5432), so the Neon link is proven by the
-  Koyeb service start command running migrations and seed against it,
+  Railway service start command running migrations and seed against it,
   not from local.

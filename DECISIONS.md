@@ -22,8 +22,8 @@ Cut, and why:
 ## Hosting split
 
 - Frontend goes on Vercel, project name eneba-marketplace. The public link we submit is the Vercel link.
-- Vercel does not run Laravel properly, it is built for frontend and serverless, not a long running PHP app. So the backend goes on a host that runs PHP and Docker. That host is now Koyeb, see the host switch entries at the end of this file. Render and Hugging Face Spaces were both tried and dropped before it.
-- Database is Neon PostgreSQL, created directly at neon.tech (GitHub sign in, project eneba-marketplace, Frankfurt). Its values live in the Koyeb service settings only, and the Laravel backend uses that database. History: a first Neon database was created through Vercel earlier, it is not used anymore, see the database change entry at the end of this file. No real DATABASE_URL or any secret is ever committed to git, only .env.example placeholders.
+- Vercel does not run Laravel properly, it is built for frontend and serverless, not a long running PHP app. So the backend goes on a host that runs PHP and Docker. That host is now Railway, see the host switch entries at the end of this file. Render, Hugging Face Spaces and Koyeb were all tried and dropped before it.
+- Database is Neon PostgreSQL, the original project created through Vercel (project snowy-dew-94354895). Its pooled and direct connection strings are shown openly in the Neon console Connect panel, no reveal codes needed, so deploy values are read from there. Its values live in the Railway service settings only, and the Laravel backend uses that database. A plan to create a fresh Neon project at neon.tech was made and then dropped, see the database reversal entry at the end of this file. No real DATABASE_URL or any secret is ever committed to git, only .env.example placeholders.
 - Status at Milestone 1: code was deploy ready (backend Dockerfile in the repo, a render.yaml was added then and removed later when Render was dropped). Vercel deploy was attempted in Milestone 1.
 
 ## Data model calls
@@ -48,25 +48,26 @@ Cut, and why:
 - Frontend stack: Tailwind CSS v4 (tokens live in CSS variables from DESIGN.md), React Router, TanStack Query, lucide icons. TypeScript strict was already on and stays on.
 - Frontend structure is feature based: features/catalog, features/product, features/cart, features/auth, features/orders, plus shared components, one typed API client, DTO types in one place. No fetch calls in page components. Cart and auth are the only global state, everything else is server state in TanStack Query. Reason: server data is shared and goes stale, Query handles that. Cart and auth are session data, context is enough.
 - Backend structure: routes only map, controllers stay thin, Form Requests do all validation, services hold the logic (HomeBlockService, CatalogService, SearchService, OfferService, AuthService, CheckoutService, OrderService), API Resources shape every response. No repository layer for show. The only complex query, fuzzy search, hides inside SearchService.
-- Auth: Laravel Sanctum personal access tokens, picked over cookie sessions because the frontend and API live on different domains (Vercel and Koyeb). Passwords hashed with Laravel Hash.
+- Auth: Laravel Sanctum personal access tokens, picked over cookie sessions because the frontend and API live on different domains (Vercel and Railway). Passwords hashed with Laravel Hash.
 - Data integrity in the database, not just in code: unique slug, email and key value; check constraints on key status and order status; stock can never go below zero; trigram index on product titles; index on offers product plus price; index on keys offer plus status; orders indexed by user.
 - Tests use factories, not seed data, so they do not break when seed data changes. Test database is a local PostgreSQL database called eneba_test.
 - Neon connection split: migrations use the direct connection (DATABASE_URL_UNPOOLED, no pooler), the app can use the pooled DATABASE_URL. Direct is the reliable one for schema changes. One less surprise at deploy time.
-- Honest limit found in testing: this build machine cannot open a direct TCP connection to Neon on port 5432, its network proxy answers instead (checked with psql and openssl, same failure). So the local against Neon test could not run from here. The connection string shape was verified, and migrations plus seed run on Koyeb at service start, which is where the Neon link gets its live proof.
-- GitHub is the single source of truth. Vercel deploys the frontend from the repo, and Koyeb deploys the backend from the same repo with the backend Dockerfile. No more direct uploads.
+- Honest limit found in testing: this build machine cannot open a direct TCP connection to Neon on port 5432, its network proxy answers instead (checked with psql and openssl, same failure). So the local against Neon test could not run from here. The connection string shape was verified, and migrations plus seed run on Railway at service start, which is where the Neon link gets its live proof.
+- GitHub is the single source of truth. Vercel deploys the frontend from the repo, and Railway deploys the backend from the same repo with the backend Dockerfile. No more direct uploads.
 - The old cover_label and cover_gradient columns stay in the database for now. The frontend no longer uses them. Removing them is a cleanup for a later step, not worth a risky migration mid rebuild.
 
 ## Host switches, 2026-12-06
 
-Two hosts were tried and dropped, honestly recorded, before Koyeb.
+Three hosts were tried and dropped, honestly recorded, before Railway.
 
 - Attempt 1, Render, dropped. Render demanded a card to create the first free web service, with a $1.00 temporary validation hold. Sunshine chose no card, so no service was ever created there.
 - Attempt 2, Hugging Face Spaces, dropped. Prep was built for it (a Space README, a sync script, docs), then the create step failed on the free account (username mubaraqyusuf, email verified) with the exact problem: hosting Docker Spaces on free cpu-basic requires a PRO subscription. Only static Spaces are free now. All Hugging Face prep was removed from the repo again, nothing HF specific stays.
-- Backend host is now Koyeb. Why it was picked: the free instance is free forever (0.1 vCPU, 512 MB), Frankfurt region, sign up with GitHub, usually no card, and it deploys straight from this GitHub repo with the backend Dockerfile, the same pattern Render would have used.
+- Attempt 3, Koyeb, dropped. The account and org were created fine and no card was asked, but the Koyeb console itself is gutted after the Mistral takeover: it shows only a "Koyeb is joining Mistral" announcement page, no services, no create button, checked on two separate browsers. Nothing can be deployed there today.
+- Backend host is now Railway. Why it was picked: free plan usage with GitHub sign up and no card per the current free terms, and it deploys straight from this GitHub repo with the backend Dockerfile, the same pattern the earlier hosts would have used.
 - No code change was needed for any of these hosts. The Dockerfile already serves on the PORT the host gives it, and the start command still runs config cache, migrations and the idempotent seed against Neon before it serves.
-- Env vars keep the same names as the old list. On Koyeb they are set in the service settings, values from the neon.tech project only. No real value is written in this repo.
-- Trade off: the Koyeb free instance scales to zero after about 1 hour idle and wakes on request. The first request after that can be slow. Accepted, it is free and the wake is automatic.
-- render.yaml was removed from the repo, because Render is dropped. Keeping it would point a reviewer at the wrong host. It is not kept as an alternative, the host is Koyeb.
+- Env vars keep the same names as the old list. On Railway they are set in the service settings, values read from the Neon console only. No real value is written in this repo.
+- Trade off: Railway free plan has usage limits. A demo of this size fits inside them, but heavy use could exhaust the free allowance and pause the backend until the allowance resets. No exact numbers are claimed here, the Railway dashboard shows the live allowance. Accepted, it is free and needs no card.
+- render.yaml was removed from the repo, because Render is dropped. Keeping it would point a reviewer at the wrong host. It is not kept as an alternative, the host is Railway.
 
 ## Benchmark pass, 2026-12-06
 
@@ -77,8 +78,10 @@ Two hosts were tried and dropped, honestly recorded, before Koyeb.
 - Descriptions: the seeder template one liner was replaced with a real description per game, written for this project in our own words. Not copied from store pages or from the benchmark.
 - Performance work in this pass: skeletons that match the loaded layout (layout shift 0.258 down to 0), route level code splitting, sized images with a fixed aspect box. Lighthouse on this shared build machine swings a lot (69 to 84), median of the last three runs 83 against the single 77 run before. We report the swing, not just the best number.
 
-## Database change, 2026-12-06
+## Database reversal, 2026-12-06
 
-- The live database is a fresh Neon database created directly at neon.tech with GitHub sign in: project eneba-marketplace, Frankfurt. Its values go into Koyeb only.
-- The Neon database created through Vercel earlier is abandoned and unused. Reason, honest: the Vercel reveal flow demands a fresh email code every few minutes, and the codes kept expiring mid task, which made pulling the values for scripted deploys impractical. The data is seed only, so a fresh database costs nothing, migrations and the idempotent seed run on deploy and fill it.
-- Env var names are unchanged. Values live in the Koyeb service settings only, never in git.
+- The live database is the original Neon project created through Vercel: project snowy-dew-94354895. It is the database, not abandoned, not unused.
+- An earlier entry in this file planned a fresh Neon database created directly at neon.tech. That plan is dropped. Two reasons: the New project button is disabled in the Vercel linked Neon org anyway, and the original project turned out to be easy to read after all.
+- The discovery that settles it: the original project's pooled and direct connection strings and split values are shown openly in the Neon console Connect panel. No reveal codes there. So deploy values are read from console.neon.tech and set in the Railway service settings only.
+- Why not read them from Vercel: the Vercel reveal flow demands a fresh email code every few minutes, and the codes kept expiring mid task, which made pulling the values for scripted deploys impractical. Reading the same values from the Neon console skips that gate.
+- Env var names are unchanged. Values live in the Railway service settings only, never in git.

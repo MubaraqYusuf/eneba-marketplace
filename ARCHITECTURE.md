@@ -51,7 +51,7 @@ the same everywhere.
 ## Why Sanctum
 
 Laravel Sanctum personal access tokens. The frontend is a separate
-site (Vercel) from the API (Koyeb), so cookie sessions across domains
+site (Vercel) from the API (Railway), so cookie sessions across domains
 are pain. A Bearer token in the Authorization header is simple, works
 cross domain, and can be explained in one sentence. Passwords are
 hashed with bcrypt through Laravel Hash. Tokens are stored hashed in
@@ -166,11 +166,13 @@ Out, and why:
   use the fallback tile by design.
 - Simulated payment over Stripe test mode: fewer moving parts, the
   interesting logic (key allocation) is ours either way.
-- Koyeb free tier: the service scales to zero after about 1 hour
-  idle and wakes on request, and that first request can be slow.
-  Accepted, the instance is free forever and needs no card. Two
-  hosts were dropped to get here: Render wanted a card to create
-  the first free service, and Hugging Face Docker Spaces on free
-  CPU now need a paid PRO plan. The health check path is set so
-  the wake up is visible and handled with retries. The service
+- Railway free plan: the backend runs on free plan usage, no card.
+  Trade off: the free plan has usage limits, and heavy use could
+  exhaust the free allowance and pause the backend until the
+  allowance resets. No exact numbers are claimed here, the Railway
+  dashboard shows the live allowance. Three hosts were dropped to
+  get here: Render wanted a card to create the first free service,
+  Hugging Face Docker Spaces on free CPU now need a paid PRO plan,
+  and the Koyeb console is gutted after the Mistral takeover, only
+  an announcement page, no service creation possible. The service
   serves on the PORT the host sets.

@@ -1,7 +1,7 @@
 FROM php:8.3-cli
 
 # PHP extensions Laravel and PostgreSQL need in production.
-RUN apt-get update && apt-get install -y libpq-dev libzip-dev libicu-dev libxml2-dev unzip git \
+RUN apt-get update && apt-get install -y libpq-dev libzip-dev libicu-dev libxml2-dev libonig-dev unzip git \
     && docker-php-ext-install pdo_pgsql mbstring bcmath intl zip dom xml \
     && rm -rf /var/lib/apt/lists/*
 

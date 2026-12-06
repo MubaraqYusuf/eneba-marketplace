@@ -111,3 +111,12 @@ Hosting step:
 - Neon local test result, honest: this build machine cannot connect to Neon directly. psql and openssl both fail at SSL negotiation because the machine network proxy answers on port 5432 instead of Neon. The connection string host and database name are correct (the error shows the real Neon host). So migrations against Neon are proven by the Render start command at deploy, not from this machine. Local PostgreSQL proof stands in full.
 - render.yaml was completed: Docker, repo, branch main, root backend, free plan, auto deploy, health check path /api/health, env vars listed with sync false for secrets. Dockerfile fixed: production composer install, PHP extensions including pdo_pgsql, storage permissions, start order config cache first (env exists at run time), then migrations, then the idempotent seed, then serve on the Render PORT.
 - Render service creation itself happens in the Render dashboard on the signed in account (this agent has no browser control and there is no Render connector). The ready to send spec is in the rebuild report and in README Deployment.
+
+## Enterprise rebuild: gate results
+
+- Frontend build: pass, clean. Lint: pass, 0 warnings and 0 errors.
+- Backend: php artisan test, 13 passed, 44 assertions. Live curl checks also passed for every endpoint, including stock dropping from 8 to 7 after a purchase and the key appearing in order history.
+- Playwright smoke test: pass. Home loads, search witcher, open The Witcher 3, add the cheapest offer, sign in as the demo user (checkout redirects there first, as designed), pay, and a key starting ENEBA- is shown.
+- Screenshots at 360, 768 and 1440 are in docs/screenshots. Limit, stated plain: Chrome on the build machine cannot reach external sites at all (example.com fails in Chrome too, curl works), so local screenshots show the fallback tile where Steam covers would be. On the live site the covers load.
+- Lighthouse on the local production build: Performance 77, Accessibility 100. The 90 performance target was not met in this environment. Main drags were LCP and layout shift, both inflated by the image block above and the PHP dev server. Reported as a failed target, not hidden. Full notes in docs/QA.md.
+- Two real bugs were caught by the gates and fixed during the rebuild: the signed out checkout 500 (fixed in the API bootstrap), and CORS missing the local preview origin 4173 (added to the default allowed origins).

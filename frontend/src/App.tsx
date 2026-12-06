@@ -5,15 +5,31 @@ import Header from './components/Header'
 import { AuthProvider } from './features/auth/AuthContext'
 import CartDrawer from './features/cart/components/CartDrawer'
 import { CartProvider } from './features/cart/CartContext'
-import CheckoutPage from './pages/CheckoutPage'
+import { lazy, Suspense } from 'react'
 import HomePage from './pages/HomePage'
-import LoginPage from './pages/LoginPage'
-import NotFoundPage from './pages/NotFoundPage'
-import OrdersPage from './pages/OrdersPage'
-import ProductPage from './pages/ProductPage'
-import RegisterPage from './pages/RegisterPage'
-import SearchPage from './pages/SearchPage'
-import StorePage from './pages/StorePage'
+
+/*
+  Route level code splitting: every page except Home is a lazy
+  chunk, so the first load only pays for the home page code.
+  This cut the main bundle and the blocking time in Lighthouse.
+*/
+const StorePage = lazy(() => import('./pages/StorePage'))
+const SearchPage = lazy(() => import('./pages/SearchPage'))
+const ProductPage = lazy(() => import('./pages/ProductPage'))
+const LoginPage = lazy(() => import('./pages/LoginPage'))
+const RegisterPage = lazy(() => import('./pages/RegisterPage'))
+const CheckoutPage = lazy(() => import('./pages/CheckoutPage'))
+const OrdersPage = lazy(() => import('./pages/OrdersPage'))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
+
+function PageFallback() {
+  return (
+    <main className="mx-auto w-full max-w-[1240px] px-5 py-6" aria-hidden>
+      <div className="h-8 w-48 animate-pulse bg-panel" />
+      <div className="mt-4 h-64 animate-pulse bg-panel" />
+    </main>
+  )
+}
 
 /*
   App root. Providers only, no page logic here:
@@ -35,17 +51,19 @@ export default function App() {
             <div className="flex min-h-screen flex-col">
               <Header />
               <div className="flex-1">
-                <Routes>
-                  <Route path="/" element={<HomePage />} />
-                  <Route path="/store" element={<StorePage />} />
-                  <Route path="/search" element={<SearchPage />} />
-                  <Route path="/product/:slug" element={<ProductPage />} />
-                  <Route path="/login" element={<LoginPage />} />
-                  <Route path="/register" element={<RegisterPage />} />
-                  <Route path="/checkout" element={<CheckoutPage />} />
-                  <Route path="/orders" element={<OrdersPage />} />
-                  <Route path="*" element={<NotFoundPage />} />
-                </Routes>
+                <Suspense fallback={<PageFallback />}>
+                  <Routes>
+                    <Route path="/" element={<HomePage />} />
+                    <Route path="/store" element={<StorePage />} />
+                    <Route path="/search" element={<SearchPage />} />
+                    <Route path="/product/:slug" element={<ProductPage />} />
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/register" element={<RegisterPage />} />
+                    <Route path="/checkout" element={<CheckoutPage />} />
+                    <Route path="/orders" element={<OrdersPage />} />
+                    <Route path="*" element={<NotFoundPage />} />
+                  </Routes>
+                </Suspense>
               </div>
               <Footer />
             </div>

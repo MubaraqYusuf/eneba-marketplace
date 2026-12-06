@@ -230,3 +230,36 @@ Live proof after the Railway redeploy:
 Live signup proof, Playwright against the live site: registered a fresh account (perf-check-81484583@example.com) through the UI, the header showed the user name Perf Check with Orders and Log out and no Sign in link, register submit settled in about 2.1s. Logged out, Sign in link came back. Logged in again with the same account, signed in header again, about 1.8s. Signup was never broken at the API level, this proves the UI path end to end.
 
 One real bug found by that test: deep links were broken. Loading /register, /login or /store directly returned a Vercel 404, because the project had no SPA fallback rewrite. Client side navigation worked, a fresh page load did not. Fixed with frontend/vercel.json carrying one rewrite of everything to /index.html (static files still win, Vercel checks the filesystem first), committed as "Add the SPA fallback rewrite so deep links load".
+
+## AWS move: App Runner in Frankfurt, 2026-12-07
+
+Sunshine opened a fresh AWS account and approved the move on 2026-12-07.
+Railway is on a trial that ends in 30 days or $5 of usage, and the AWS move
+removes that clock. Route: AWS App Runner in eu-central-1 (Frankfurt),
+image based from Amazon ECR, built and pushed by GitHub Actions. Neon stays
+the database, Vercel stays the frontend, no app code changes.
+
+Repo side done in this round, committed as "Add AWS deploy workflow and
+docs (App Runner, Frankfurt)":
+- .github/workflows/deploy-backend-aws.yml: on push to main touching
+  backend/ or the workflow itself, it checks out, configures AWS
+  credentials from secrets, logs in to ECR, builds the image from backend/
+  and pushes it to repo eneba-marketplace-api tagged latest and the commit
+  sha. YAML validated by parsing it, no dashes anywhere.
+- docs/AWS.md: the route in plain steps, App Runner settings (port 8000,
+  health check /api/health, eu-central-1, 0.25 vCPU / 0.5 GB, auto deploy
+  on new image push), the 14 env var names, and the one time console
+  setup list.
+- Dockerfile checked, not changed: it binds 0.0.0.0 on the PORT env var
+  (default 8000), needs no volume, and runs migrations and seed on the
+  direct Neon connection before serving. Nothing in it blocks App Runner.
+- Test suite after: 15 passed, 54 assertions. Docker is not installed on
+  this machine, so the image build itself was not run locally; the first
+  GitHub Actions run is the build proof.
+
+Console side still pending, runs in the main chat browser: create the ECR
+repo eneba-marketplace-api in eu-central-1, create the IAM deploy user and
+access key, add the three GitHub secrets (AWS_ACCESS_KEY_ID,
+AWS_SECRET_ACCESS_KEY, AWS_ACCOUNT_ID), create the App Runner service with
+the 14 env vars. Railway stays live until the App Runner URL answers
+health 200, then VITE_API_BASE_URL switches and the live checks rerun.

@@ -90,3 +90,9 @@ Three hosts were tried and dropped, honestly recorded, before Railway.
 ## Migration connection fix, 2026-12-07
 
 Root cause of the Railway migration crash: migrations ran on the pooled Neon connection. The pooler is PgBouncer in transaction mode, which breaks Laravel migration transactions and advisory locks, so the first migration died at the same statement even on an empty database. The partial schema theory was tested by wiping the schema and disproved. Fix: in the Dockerfile start command, migrate and seed run with DATABASE_URL set to DATABASE_URL_UNPOOLED (the direct connection Neon documents for migrations), before config:cache so the override still applies. The cached config keeps the pooled URL for web traffic, which is what pooling is good at. Rule kept for any future host: migrations direct, app pooled.
+
+## Seeder bulk writes, 2026-12-07
+
+- Row by row ORM writes are fine against a local database and crawl against a remote one: every save is a network round trip. The first Railway deploys proved it, the old seeder (about 2,700 model saves, roughly 5,000 queries) ran for over 10 minutes against Neon without finishing.
+- Rule: seeders that run at deploy time against a remote database write in chunked bulk operations. MarketplaceSeeder now builds rows as arrays and writes them with upsert and insertOrIgnore in chunks of 500 to 1000, with ids read back through bulk selects. Same data, same counts, still idempotent.
+- Local proof: fresh migrate and seed took 2.05 seconds wall in total, the seeder itself 497 ms. Counts unchanged: 54 products, 8 sellers, 187 offers, 2,280 keys, 151 product platforms, 5 homepage blocks, 1 demo user. A second run adds nothing.

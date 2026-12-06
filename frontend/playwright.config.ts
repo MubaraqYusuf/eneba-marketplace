@@ -1,15 +1,18 @@
 import { defineConfig } from '@playwright/test'
 
 /*
-  Smoke tests run against the local stack:
+  Smoke tests run against the local stack by default:
   Laravel API on port 8000 and the Vite preview of the production
   build on port 4173. Start both before running npm run test:e2e.
+  To run the same suite against the live site, set
+  PLAYWRIGHT_BASE_URL to the live frontend URL, for example
+  PLAYWRIGHT_BASE_URL=https://eneba-marketplace-mubaraqyusuf.vercel.app
 */
 export default defineConfig({
   testDir: './e2e',
   timeout: 60_000,
   use: {
-    baseURL: 'http://localhost:4173',
+    baseURL: process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:4173',
     trace: 'retain-on-failure',
     // Sandboxed build machines route web traffic through a proxy from
     // the environment. Real machines have no such variable and connect

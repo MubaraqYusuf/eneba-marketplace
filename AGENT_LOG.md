@@ -176,3 +176,15 @@ What was done:
 Sunshine call: stop trying to pull Neon values out of Vercel, that loop is dead. The Vercel reveal flow demands a fresh email code every few minutes and the codes kept expiring mid task.
 
 New approach, applied to the docs in this round: the live database is a fresh Neon database created directly at neon.tech with GitHub sign in (project eneba-marketplace, Frankfurt). Its values go into the Koyeb service settings only. Migrations and seed run on deploy and fill it, the data is seed only, so a fresh database costs nothing. The Vercel created Neon database is unused now. README.md and DECISIONS.md say this as the current state, with the one honest line on why, and a dated decision entry records it. The older history (Neon created through Vercel) stays in this log and in DECISIONS.md as history, it is no longer the current state. Env var names are unchanged, and no value was written in git or in this log.
+
+## Host switch update: Koyeb dead, Railway in, original Neon back, 2026-12-06
+
+Two changes landed together, both from the main chat.
+
+Koyeb is dead. The account and org were created fine and no card was asked, but the Koyeb console itself is gutted after the Mistral takeover: it shows only a "Koyeb is joining Mistral" announcement page, no services, no create button, checked on two separate browsers. Nothing can be deployed there today, so the Koyeb pick in the sections above never became a live service.
+
+New backend host: Railway. Free plan usage, GitHub sign up, no card per the current free terms, and it deploys the backend Dockerfile straight from this GitHub repo. The Railway service creation runs in the main chat, this step created no account and no service. No Railway URL is claimed until the real one lands.
+
+Database reversal: the fresh Neon plan from the section above is dropped, and the live database is the original Neon project again (snowy-dew-94354895, created through Vercel). The discovery that kills the code loop for good: that project's pooled and direct connection strings and split values are shown openly in the Neon console Connect panel, no reveal codes needed. So deploy values are read from console.neon.tech and set in the Railway service settings only. Scripted deploys read the values from the Neon console because the Vercel reveal gate expires codes mid task. The fresh Neon route was a dead end anyway: the New project button is disabled in the Vercel linked Neon org. The Vercel created Neon is not unused, it is the database.
+
+Docs fixed in this round: DECISIONS.md, README.md and ARCHITECTURE.md now name Railway as the backend host everywhere a current host is named, DECISIONS.md records Koyeb as the third dropped host and the database reversal in a dated entry, and the old fresh Neon claims are corrected. Env var names are unchanged, values live in the Railway service settings only, and no value was written in git or in this log.

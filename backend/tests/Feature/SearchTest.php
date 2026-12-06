@@ -51,6 +51,43 @@ class SearchTest extends TestCase
         $this->assertTrue($titles->contains("Baldur's Gate 3"), 'Multi word typo search failed. Got: ' . $titles->implode(', '));
     }
 
+    public function test_alias_search_finds_gta(): void
+    {
+        $gta = Product::factory()->create(['title' => 'Grand Theft Auto V', 'aliases' => 'gta, gta v, gta 5']);
+        Offer::factory()->withKeys(3)->create(['product_id' => $gta->id]);
+        $this->makeProduct('Portal 2');
+        $this->makeProduct('Terraria');
+
+        $response = $this->getJson('/api/search?q=gta');
+        $response->assertOk();
+        $this->assertEquals('Grand Theft Auto V', $response->json('results.0.title'));
+    }
+
+    public function test_alias_search_finds_abbreviations(): void
+    {
+        $cases = [
+            ['title' => 'Red Dead Redemption 2', 'aliases' => 'rdr2, rdr 2', 'query' => 'rdr2'],
+            ['title' => 'EA Sports FC 25', 'aliases' => 'fifa, fifa 25, fc 25', 'query' => 'fifa'],
+            ['title' => 'Call of Duty: Modern Warfare III', 'aliases' => 'cod, mw3', 'query' => 'cod'],
+            ['title' => 'Spider-Man 2', 'aliases' => 'spiderman, spider man', 'query' => 'spiderman'],
+        ];
+        foreach ($cases as $case) {
+            $product = Product::factory()->create(['title' => $case['title'], 'aliases' => $case['aliases']]);
+            Offer::factory()->withKeys(2)->create(['product_id' => $product->id]);
+        }
+        $this->makeProduct('Hades');
+
+        foreach ($cases as $case) {
+            $response = $this->getJson('/api/search?q=' . urlencode($case['query']));
+            $response->assertOk();
+            $titles = collect($response->json('results'))->pluck('title');
+            $this->assertTrue(
+                $titles->contains($case['title']),
+                "Alias {$case['query']} did not find {$case['title']}. Got: " . $titles->implode(', ')
+            );
+        }
+    }
+
     public function test_empty_query_returns_no_results(): void
     {
         $this->makeProduct('Hades');

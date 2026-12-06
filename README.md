@@ -9,7 +9,7 @@ Laravel API on PostgreSQL.
 | Thing | Link |
 |---|---|
 | Live app (Vercel) | https://eneba-marketplace-mubaraqyusuf.vercel.app |
-| Backend API (Hugging Face Spaces) | Pending. Expected base: https://mubaraqyusuf-eneba-marketplace-api.hf.space - no live claim until it answers |
+| Backend API (Koyeb) | Pending. The Koyeb service is being created from this repo, see Deployment. No URL is claimed until the real Koyeb URL lands |
 | GitHub repo | https://github.com/MubaraqYusuf/eneba-marketplace |
 
 Note on the live URL: the plain eneba-marketplace.vercel.app address is
@@ -42,12 +42,17 @@ Product page with seller offers (desktop):
 - Store with sidebar filters (platform, region, genre, max price), sorting
   (popularity, price, discount, newest, name), pagination, skeleton loading
   and an empty state when nothing matches.
-- Fuzzy search in the header on every page. Partial names and typos work,
-  for example "withcer" finds The Witcher 3. Powered by PostgreSQL trigram
-  similarity in the database.
-- Product page with real cover art, description, platform and region info,
-  and an offers table sorted by price: seller name, rating, sales count,
-  live stock from available keys, region and delivery type.
+- Fuzzy search in the header on every page, with a live suggestion
+  dropdown showing covers and prices as you type. Partial names and
+  typos work, for example "withcer" finds The Witcher 3, and a hand
+  kept alias list covers the short names people type: "gta" finds
+  Grand Theft Auto V, "fifa" finds EA Sports FC 25. Powered by
+  PostgreSQL trigram similarity in the database.
+- Product page with real cover art, a full description, a details block
+  (platform, region, release date, genre, delivery), an offers table
+  sorted by price with the cheapest in stock offer marked Best price,
+  and a related games rail from the same genre, served by the products
+  endpoint genre filter.
 - Cart drawer, with the cart saved in the browser.
 - Accounts: register and sign in with Laravel Sanctum tokens. Checkout and
   order history are signed in only.
@@ -67,7 +72,7 @@ Product page with seller offers (desktop):
 | Database | PostgreSQL 16 (Neon in production) | Transactions and row locks for key allocation, pg_trgm for fuzzy search |
 | Auth | Laravel Sanctum tokens | Frontend and API live on different domains, Bearer tokens are simple there |
 | Frontend hosting | Vercel, from this GitHub repo | Auto deploys the frontend folder on every push to main |
-| Backend hosting | Hugging Face Spaces, Docker, free, no card | Runs a long lived PHP app, which Vercel does not do properly, and Render wanted a card |
+| Backend hosting | Koyeb, Docker from this GitHub repo, free forever instance | Runs a long lived PHP app, which Vercel does not do properly, free and no card |
 | Cover art | Steam CDN | Real art at 600x900 for the games sold on Steam, checked link by link |
 
 ## Architecture
@@ -76,7 +81,7 @@ Product page with seller offers (desktop):
 Browser (React app on Vercel)
   |  JSON over HTTPS
   v
-Laravel API on Hugging Face Spaces: routes -> thin controllers -> services -> PostgreSQL (Neon)
+Laravel API on Koyeb: routes -> thin controllers -> services -> PostgreSQL (Neon)
                                 Form Requests validate, API Resources shape replies
 ```
 
@@ -170,19 +175,19 @@ Names only. Real values live in the hosting dashboards, never in git.
 | Name | Where | What it is for |
 |---|---|---|
 | VITE_API_BASE_URL | Vercel, frontend build | Base URL of the Laravel API the frontend calls |
-| APP_ENV, APP_DEBUG, APP_KEY, APP_URL | Hugging Face Space secrets, backend | Laravel runtime settings, APP_KEY signs sessions and tokens |
-| DB_CONNECTION | Hugging Face Space secrets, backend | Set to pgsql |
-| DATABASE_URL | Hugging Face Space secrets, backend | Pooled Neon connection string for the app |
-| DATABASE_URL_UNPOOLED | Hugging Face Space secrets, backend | Direct Neon connection, used for migrations |
-| DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, DB_PASSWORD | Hugging Face Space secrets, backend | Split form of the Neon connection, Laravel reads these |
-| FRONTEND_URL | Hugging Face Space secrets, backend | The Vercel site URL |
-| CORS_ALLOWED_ORIGINS | Hugging Face Space secrets, backend | Which frontend origins may call the API |
+| APP_ENV, APP_DEBUG, APP_KEY, APP_URL | Koyeb service settings, backend | Laravel runtime settings, APP_KEY signs sessions and tokens |
+| DB_CONNECTION | Koyeb service settings, backend | Set to pgsql |
+| DATABASE_URL | Koyeb service settings, backend | Pooled Neon connection string for the app |
+| DATABASE_URL_UNPOOLED | Koyeb service settings, backend | Direct Neon connection, used for migrations |
+| DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, DB_PASSWORD | Koyeb service settings, backend | Split form of the Neon connection, Laravel reads these |
+| FRONTEND_URL | Koyeb service settings, backend | The Vercel site URL |
+| CORS_ALLOWED_ORIGINS | Koyeb service settings, backend | Which frontend origins may call the API |
 
 ## Deployment
 
-GitHub is the single source of truth. Vercel deploys from this repo,
-branch main. The Hugging Face Space is synced from this repo with the
-script in deploy/hf. Nobody uploads builds by hand.
+GitHub is the single source of truth. Vercel deploys the frontend
+from this repo, branch main, and Koyeb deploys the backend from the
+same repo. Nobody uploads builds by hand.
 
 - Vercel: the project eneba-marketplace is linked to this repo, root
   directory frontend, production branch main. A push to main deploys the
@@ -191,18 +196,16 @@ script in deploy/hf. Nobody uploads builds by hand.
   Neon), free plan, Frankfurt, connected to all environments. That is
   where DATABASE_URL and the other Neon vars come from. Neon free does
   not expire, which is why it was picked over Render Postgres.
-- Hugging Face Spaces: the API runs in a Space, which is its own git
-  repo. The Space root holds the Dockerfile and the app files from
-  backend/, plus a Space README with docker frontmatter. The prep lives
-  in deploy/hf in this repo: the Space README, a sync script and notes.
-  Flow: clone the Space repo, run deploy/hf/sync.sh with its path to
-  copy backend/ in, set the secrets and variables from the table above
-  in the Space settings (values from the Neon details in Vercel, never
-  in git), then commit and push the Space repo. The start command in
-  the Dockerfile runs config cache, migrations and the idempotent seed
-  against Neon, then serves on PORT 7860, which Spaces sets on its own.
-  Render was the first pick for the backend and was dropped: it wanted
-  a card to create the first free service. Full story in DECISIONS.md.
+- Koyeb: the service is created from this repo (GitHub sign up,
+  Frankfurt, free forever instance, no card), builder Docker, root
+  directory backend, so it builds the backend Dockerfile. Env vars
+  from the table above are set in the Koyeb service settings only,
+  values from the Neon details in Vercel. The start command in the
+  Dockerfile runs config cache, migrations and the idempotent seed
+  against Neon, then serves on the PORT Koyeb sets. Two hosts were
+  dropped to get here: Render wanted a card to create the first free
+  service, and Hugging Face Docker Spaces on free CPU now need a
+  paid PRO plan. Full story in DECISIONS.md.
 
 ## Testing
 
@@ -214,7 +217,7 @@ cd backend
 php artisan test
 ```
 
-They cover: typo and partial search cases, checkout success with key and
+They cover: typo, partial and alias search cases (gta finds Grand Theft Auto V), checkout success with key and
 stock drop, failed payment with no key and no order, two buyers racing
 for the last key (only one gets it), checkout blocked when signed out,
 and one user being unable to read another user order.
@@ -250,17 +253,19 @@ delivery, order history.
 
 ## Known limits, stated honest
 
-- Hugging Face Spaces free sleeps after about 48 hours idle. It wakes
-  on request, and that first request can be slow. The health check and
-  retries cover it, but the wait is real.
+- The Koyeb free instance scales to zero after about 1 hour idle.
+  It wakes on request, and that first request can be slow. The health
+  check and retries cover it, but the wait is real.
 - The plain eneba-marketplace.vercel.app URL is taken by an unrelated
   project. The app uses the team alias listed at the top.
-- Search understands partial names and typos. It does not understand
-  synonyms or meaning. "Football game" will not find a football title.
+- Search understands partial names, typos and the seeded alias list
+  (gta, rdr2, fifa, cod and friends). It does not understand synonyms
+  or meaning beyond that list. "Football game" will not find a
+  football title.
 - Cover art is hotlinked from the Steam CDN. Every URL was checked when
   seeded. Three games are not on Steam (Minecraft, Zelda, Gran Turismo 7)
   and show a designed fallback tile instead.
 - This build machine cannot open a direct TCP connection to Neon (its
   network proxy blocks port 5432), so the Neon link is proven by the
-  Hugging Face Space start command running migrations and seed against
-  it, not from local.
+  Koyeb service start command running migrations and seed against it,
+  not from local.

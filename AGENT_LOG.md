@@ -144,3 +144,29 @@ What was done in the repo:
 - Env var names stay the same. On Hugging Face they will be set as Space secrets and variables, values from the Neon details in Vercel only. No real value was written anywhere.
 
 The Hugging Face account and Space creation run in the main chat in parallel, not in this step. Expected public API base once created: https://mubaraqyusuf-eneba-marketplace-api.hf.space, no live claim until it answers. Past mentions of Render earlier in this log are history, they describe what was true at the time.
+
+## Host switch update: Hugging Face failed, Koyeb in, 2026-12-06
+
+The Hugging Face switch above did not survive contact with Hugging Face. The main chat created the free account (username mubaraqyusuf, email verified) and tried to create the Docker Space, and Hugging Face refused: hosting Docker Spaces on free cpu-basic requires a PRO subscription. Only static Spaces are free now. No Space was created and nothing was deployed there.
+
+Fix applied in the repo: the whole deploy/hf folder was deleted, nothing HF specific stays. DECISIONS.md now records both failed attempts honestly (Render wanted a card, Hugging Face wants PRO for Docker) and the new pick. README.md and ARCHITECTURE.md were updated the same way, and the Dockerfile PORT comment no longer names a host.
+
+New backend host: Koyeb. Free forever instance (0.1 vCPU, 512 MB), Frankfurt, GitHub sign up, usually no card, deploys from this GitHub repo with the backend Dockerfile, scales to zero after about 1 hour idle. Env var names stay the same, set in the Koyeb service settings. The main chat is creating the Koyeb service in the browser, this step did not create any Koyeb account or service. No Koyeb URL is claimed until the real one lands.
+
+## Raise the bar UI job, 2026-12-06
+
+Sunshine prompt in substance: benchmark the rival submission for the same assignment (site eneba-marketplace.vercel.app, repo Nedyz/eneba-marketplace), read it for the benchmark only, do not copy his code, text or assets. Match his finish: tokens first in DESIGN.md (colours, square corners, Metropolis, 1200px content, two row header, card anatomy with From label and green discount, Best price pill on the cheapest offer, store state in the URL, live search suggestions), then beat him where he is weak: real covers against his flat blocks, a cover art hero against his text gradient hero, a deep product page with full descriptions, details and related games, search aliases so gta works (his known miss), trust strip and a full footer, proper pagination with ellipsis, and Lighthouse performance above the earlier 77. Scope stayed the purchase path only.
+
+What was done:
+- DESIGN.md got a benchmark section with the token changes and the match and beat lists. Nothing from his repo or site was copied, his README alone confirmed the weak spots (flat generated covers, gta listed as his own known limitation).
+- Tokens and finish: card surface deep purple, CTA hover #ffe04d, discount green #84e916, stock green token, square corners across the whole app (only small badges keep pills), Metropolis self hosted from Fontsource (SIL OFL) at weights 400, 600 and 800, card hover lift with cover zoom, yellow search focus ring, category bar on the deep purple.
+- Search suggestions: new SearchBox component in the header, debounced, dropdown with cover thumbnails, platform and region line and from prices, from the existing fuzzy search API.
+- Store state now lives fully in the URL: filters, sort and page are read from and written to the query params. The old page kept a local copy after first load, that was the bug. New Pagination component with an ellipsis page list, and the pageList logic was tested at 9 boundary cases against the real function.
+- Offers table: cheapest in stock row gets a yellow left border and a Best price pill, sold out rows dim, prices at 22px.
+- Product page: details block now includes genre and delivery next to platforms, regions and release date, and a related games rail (More of the same genre) fed by the products endpoint genre filter, documented in the README endpoint table note.
+- Backend: aliases text column on products (migration), SearchService matches aliases next to titles with alias hits ranked after title hits, seeder got an alias list for all 54 games and a real description per game written for this project. Feature tests: 15 passed, 54 assertions, including gta finds Grand Theft Auto V and the rdr2, fifa, cod and spiderman alias cases, old typo cases still green. A live curl check also showed q=gta returning Grand Theft Auto V first.
+- Footer rebuilt with Shop, Help, About and Legal columns and the demo disclaimer line. Links only point at real routes, the rest is plain text.
+- Hero now prefers a featured game that has cover art, so the visual slot is never an empty tile when the API has art to show.
+- Performance: hero and rail skeletons rebuilt to match the loaded layout, layout shift went from 0.258 to 0 on every later run. Route level code splitting added (all pages except Home lazy, main bundle 344 kB to 324 kB). Lighthouse runs in this pass: 75, 80, 74, then 69, 84, 83 after splitting. Median of the last three is 83, the earlier score was a single 77 run. Accessibility 100 on every run. The swing is the shared build machine and is reported as a swing, not hidden.
+- Playwright: 6 passed, the full purchase flow to a delivered key plus the screenshot set at 360, 768 and 1440, store and product. Screenshots updated in docs/screenshots. Local Chrome still cannot load Steam covers (network limit of this machine), so local shots show fallback tiles, the live site is the cover proof.
+- QA notes for this pass, including the honest differ lists against the benchmark and against eneba.com, are in docs/QA.md.

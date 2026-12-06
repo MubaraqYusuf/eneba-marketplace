@@ -196,3 +196,9 @@ Railway worked, no card anywhere. Project energetic-smile, service eneba-marketp
 First deploys failed in the Docker build, and it was a real bug in our Dockerfile: the mbstring extension needs libonig-dev and the apt install list did not have it. The fix is one line, libonig-dev added to the apt list, committed as "Add libonig-dev so the Docker build passes on Railway". Railway redeploys on push automatically.
 
 README and DECISIONS updated in the same round: backend row carries the real Railway URL, the plan is named trial with its limit stated honest in the known limits, and the deploy story records the libonig bug and fix.
+
+## Root cause: migrations must run on the direct Neon connection, 2026-12-07
+
+The Railway deploy crashed in migrations, and the first read was wrong. It looked like a partial schema in Neon (users table present, migrations table missing), so the public schema was wiped. The same first migration then died on a completely empty database, always at the same statement, and the error names the -pooler host. That is the tell: the start command ran migrate on the pooled DATABASE_URL, and the Neon pooler is PgBouncer in transaction mode, which breaks Laravel migration transactions and advisory locks. Neon documents the direct connection for migrations. Our own Dockerfile comment even said to migrate on the direct connection, the start command just did not do it. Locally it worked because local Postgres is a direct connection.
+
+Fix in backend/Dockerfile: migrate and seed run with DATABASE_URL set to DATABASE_URL_UNPOOLED, before config:cache, because after caching the env override stops applying. Then config:cache bakes the pooled URL for web traffic, then serve. Committed as "Run migrations and seed on the direct Neon connection". Railway redeploys on push.

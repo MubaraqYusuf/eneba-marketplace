@@ -86,3 +86,7 @@ Three hosts were tried and dropped, honestly recorded, before Railway.
 - The discovery that settles it: the original project's pooled and direct connection strings and split values are shown openly in the Neon console Connect panel. No reveal codes there. So deploy values are read from console.neon.tech and set in the Railway service settings only.
 - Why not read them from Vercel: the Vercel reveal flow demands a fresh email code every few minutes, and the codes kept expiring mid task, which made pulling the values for scripted deploys impractical. Reading the same values from the Neon console skips that gate.
 - Env var names are unchanged. Values live in the Railway service settings only, never in git.
+
+## Migration connection fix, 2026-12-07
+
+Root cause of the Railway migration crash: migrations ran on the pooled Neon connection. The pooler is PgBouncer in transaction mode, which breaks Laravel migration transactions and advisory locks, so the first migration died at the same statement even on an empty database. The partial schema theory was tested by wiping the schema and disproved. Fix: in the Dockerfile start command, migrate and seed run with DATABASE_URL set to DATABASE_URL_UNPOOLED (the direct connection Neon documents for migrations), before config:cache so the override still applies. The cached config keeps the pooled URL for web traffic, which is what pooling is good at. Rule kept for any future host: migrations direct, app pooled.

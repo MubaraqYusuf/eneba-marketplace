@@ -1,2 +1,54 @@
-* { box-sizing: border-box; }
-body { margin: 0; }
+@import "tailwindcss";
+
+/*
+  Design tokens from DESIGN.md. Every value here traces back to that
+  file, and that file says which values were verified from the real
+  Eneba CSS and which are labelled guesses.
+*/
+@theme {
+  --color-page: #4618ac;
+  --color-deep: #1f0a4d;
+  --color-panel: #351183;
+  --color-elevated: #5825cc;
+  --color-drawer: #2c0e6c;
+  --color-light: #f4f4f6;
+  --color-accent: #fad318;
+  --color-accent-hover: #f0a613;
+  --color-deal: #23c299;
+  --color-sale: #d32252;
+  --color-ink: #ffffff;
+  --color-secondary: #dcd8e6;
+  --color-muted: #b3aac9;
+
+  --font-sans: "Inter", Arial, Helvetica, sans-serif;
+
+  --breakpoint-tablet: 600px;
+  --breakpoint-laptop: 930px;
+  --breakpoint-desktop: 1200px;
+}
+
+html {
+  background: var(--color-page);
+}
+
+body {
+  margin: 0;
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* Thin styled scrollbar for the product rails */
+.rail-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-elevated) transparent;
+}
+.rail-scroll::-webkit-scrollbar {
+  height: 8px;
+}
+.rail-scroll::-webkit-scrollbar-thumb {
+  background: var(--color-elevated);
+  border-radius: 999px;
+}

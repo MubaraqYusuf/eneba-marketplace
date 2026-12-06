@@ -1,31 +1,142 @@
 # eneba-marketplace
 
-A game key marketplace in the style of Eneba, built for the Eneba Intern Assignment 2027.
+A game key marketplace in the style of Eneba, built for the Eneba Intern
+Assignment 2027. Visitors browse a catalogue of games, compare offers from
+different sellers, buy with a simulated payment, and get a real digital key
+from stock the moment they pay. Built with a React TypeScript frontend and a
+Laravel API on PostgreSQL.
 
-Buyers can browse a store, filter and search, compare offers from different sellers on a product page, sign in, check out with a simulated payment, and get a digital key. Sellers, offers, keys, orders and homepage blocks are all real database data.
+| Thing | Link |
+|---|---|
+| Live app (Vercel) | https://eneba-marketplace-mubaraqyusuf.vercel.app |
+| Backend API (Render) | Pending. The service eneba-marketplace-api is created in the Render dashboard from this repo, see Deployment. No URL is claimed until it is live |
+| GitHub repo | https://github.com/MubaraqYusuf/eneba-marketplace |
 
-## Project structure
+Note on the live URL: the plain eneba-marketplace.vercel.app address is
+taken by an unrelated project, so the app runs on the team alias above.
+Same project, same deployment.
 
-- `frontend/` React with TypeScript, built with Vite. Plain CSS for now, Eneba style colours (dark purple, bright purple buttons, amber prices).
-- `backend/` Laravel API in PHP. Controllers stay thin. Eloquent models and migrations hold the data model.
-- `DECISIONS.md` every architecture and scope call, with reasons.
-- `AGENT_LOG.md` full agent chat log for this project, a required submission deliverable. Updated every milestone.
-- `render.yaml` and `backend/Dockerfile` deploy setup for the backend.
+## Screenshots
 
-## Data model in one line each
+Desktop home (1440px):
 
-- products: the game itself, title, slug, genre, base price, cover label and gradient.
-- product_platforms: which platforms a product is on (Steam, Xbox, PlayStation, Nintendo Switch, PC).
-- sellers: marketplace sellers with rating and sales count.
-- offers: one product sold by one seller at one price, region and stock level.
-- digital_keys: the actual keys, one row per key, status available, reserved or sold.
-- users: buyers. Demo user is seeded, see below.
-- orders and order_items: what a user bought, at what price, and which key they got.
-- homepage_blocks: which homepage blocks exist, their order and config. The frontend will only render what the API sends.
+![Home page on desktop](docs/screenshots/home-1440.png)
+
+Mobile home (360px):
+
+![Home page on mobile](docs/screenshots/home-360.png)
+
+Store (desktop):
+
+![Store page](docs/screenshots/store-1440.png)
+
+Product page with seller offers (desktop):
+
+![Product page](docs/screenshots/product-1440.png)
+
+## What works
+
+- Homepage built from separate backend blocks: hero, best sellers, deals,
+  trending, new releases. One API endpoint per block, block titles and order
+  come from the database. Nothing about products is hardcoded in the frontend.
+- Store with sidebar filters (platform, region, genre, max price), sorting
+  (popularity, price, discount, newest, name), pagination, skeleton loading
+  and an empty state when nothing matches.
+- Fuzzy search in the header on every page. Partial names and typos work,
+  for example "withcer" finds The Witcher 3. Powered by PostgreSQL trigram
+  similarity in the database.
+- Product page with real cover art, description, platform and region info,
+  and an offers table sorted by price: seller name, rating, sales count,
+  live stock from available keys, region and delivery type.
+- Cart drawer, with the cart saved in the browser.
+- Accounts: register and sign in with Laravel Sanctum tokens. Checkout and
+  order history are signed in only.
+- Checkout with a simulated payment. On success one key per item is locked
+  from stock inside a database transaction and shown on screen, and saved
+  in order history. A key can never be sold twice.
+- Order history with the keys for every past order.
+- A proper 404 page, and clear error states when the API is down.
+
+## Tech stack
+
+| Layer | Choice | Why in one line |
+|---|---|---|
+| Frontend | React, TypeScript, Vite, Tailwind CSS v4 | Type safety across many API shapes, fast builds, tokens from DESIGN.md |
+| State | TanStack Query plus React context | Server state is cached and shared by Query, only cart and auth are global |
+| Backend | PHP 8.3, Laravel 13 | Migrations, Eloquent and Sanctum built in, standard and explainable |
+| Database | PostgreSQL 16 (Neon in production) | Transactions and row locks for key allocation, pg_trgm for fuzzy search |
+| Auth | Laravel Sanctum tokens | Frontend and API live on different domains, Bearer tokens are simple there |
+| Frontend hosting | Vercel, from this GitHub repo | Auto deploys the frontend folder on every push to main |
+| Backend hosting | Render, Docker, from this GitHub repo | Runs a long lived PHP app, which Vercel does not do properly |
+| Cover art | Steam CDN | Real art at 600x900 for the games sold on Steam, checked link by link |
+
+## Architecture
+
+```text
+Browser (React app on Vercel)
+  |  JSON over HTTPS
+  v
+Laravel API on Render: routes -> thin controllers -> services -> PostgreSQL (Neon)
+                                Form Requests validate, API Resources shape replies
+```
+
+Full version, with the entity diagram, the trade offs and the reasons:
+[ARCHITECTURE.md](ARCHITECTURE.md). Design tokens and how they were taken
+from the real Eneba site: [DESIGN.md](DESIGN.md). Every big decision:
+[DECISIONS.md](DECISIONS.md). Full agent conversation log:
+[AGENT_LOG.md](AGENT_LOG.md).
+
+## Data model
+
+- products: one row per game. Title, unique slug, genre, base price, sales
+  count, cover image URL.
+- product_platforms: which platforms a game is listed for.
+- sellers: name, rating, sales count, verified flag.
+- offers: the marketplace heart. One product has many offers, each with its
+  own seller, price, region and stock.
+- digital_keys: one row per key, with a status of available, reserved or
+  sold. A sold key points at the order item that bought it.
+- users: name, unique email, hashed password.
+- orders and order_items: who bought what, at what price, and which key
+  they received.
+- homepage_blocks: which homepage blocks exist, their titles, order and
+  limits. The homepage is assembled from this table at run time.
+
+The database enforces the rules itself: unique slug, email and key value,
+check constraints on status fields, stock never below zero, a trigram index
+on product titles, and indexes where the app actually queries.
+
+## API endpoints
+
+| Method and path | What it does | Auth |
+|---|---|---|
+| GET /api/health | Service and database status | No |
+| GET /api/home/hero | Hero block products | No |
+| GET /api/home/best-sellers | Best sellers block | No |
+| GET /api/home/deals | Deals block | No |
+| GET /api/home/trending | Trending block | No |
+| GET /api/home/new-releases | New releases block | No |
+| GET /api/products | Store listing, filters, sorting, pagination, facets | No |
+| GET /api/products/{slug} | One product | No |
+| GET /api/products/{slug}/offers | Seller offers for a product, cheapest first | No |
+| GET /api/search?q= | Fuzzy search by name | No |
+| POST /api/auth/register | Create an account, returns a token | No |
+| POST /api/auth/login | Sign in, returns a token | No |
+| GET /api/auth/me | Current user | Yes |
+| POST /api/auth/logout | Revoke the current token | Yes |
+| POST /api/checkout | Simulated payment, creates an order, returns keys | Yes |
+| GET /api/orders | Order history of the signed in user | Yes |
+| GET /api/orders/{id} | One of your own orders | Yes |
+
+Errors share one shape across the API: a JSON message, plus an errors map
+on validation failures. Status codes: 200 reads, 201 created, 401 signed
+out, 404 missing or not yours, 422 validation, payment or stock problems.
 
 ## Run it local
 
-Backend (needs PHP 8.3+, Composer, PostgreSQL):
+You need PHP 8.3 with Composer, PostgreSQL 16, and Node 20 or newer.
+
+Backend:
 
 ```bash
 cd backend
@@ -33,13 +144,11 @@ composer install
 cp .env.example .env
 php artisan key:generate
 # set the DB_ values in .env to your local PostgreSQL
-php artisan migrate:fresh --seed
+php artisan migrate --seed
 php artisan serve
 ```
 
-Health check: open http://localhost:8000/api/health and you should get JSON with status ok.
-
-Frontend (needs Node 20+):
+Frontend, in a second terminal:
 
 ```bash
 cd frontend
@@ -48,42 +157,103 @@ cp .env.example .env
 npm run dev
 ```
 
-Frontend env: `VITE_API_BASE_URL` points at the backend API, local default is `http://localhost:8000/api`.
+Open http://localhost:5173. Demo login, created by the seeder:
+demo@eneba.local with password demo1234.
 
-Demo login (after seeding): email `demo@eneba.local`, password `demo1234`. Seeded data: 54 games, 8 sellers, 187 offers, 2280 digital keys, 5 homepage blocks. The seeder is safe to rerun, it uses updateOrCreate and firstOrCreate, counts stay the same.
+Test card for checkout: 4242424242424242 passes. A card number ending in
+0002 is declined, on purpose, so the failure path can be shown.
 
 ## Env vars
 
-Backend: `APP_KEY`, `DB_CONNECTION=pgsql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`. On Render these come from the Neon database (Neon gives a DATABASE_URL, we map its parts into the DB_ values in the Render dashboard, never in git).
+Names only. Real values live in the hosting dashboards, never in git.
 
-Frontend: `VITE_API_BASE_URL`, set on Vercel to the public backend URL once the backend is live.
+| Name | Where | What it is for |
+|---|---|---|
+| VITE_API_BASE_URL | Vercel, frontend build | Base URL of the Laravel API the frontend calls |
+| APP_ENV, APP_DEBUG, APP_KEY, APP_URL | Render, backend | Laravel runtime settings, APP_KEY signs sessions and tokens |
+| DB_CONNECTION | Render, backend | Set to pgsql |
+| DATABASE_URL | Render, backend | Pooled Neon connection string for the app |
+| DATABASE_URL_UNPOOLED | Render, backend | Direct Neon connection, used for migrations |
+| DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, DB_PASSWORD | Render, backend | Split form of the Neon connection, Laravel reads these |
+| FRONTEND_URL | Render, backend | The Vercel site URL |
+| CORS_ALLOWED_ORIGINS | Render, backend | Which frontend origins may call the API |
 
-## What is done and not done
+## Deployment
 
-Done in Milestone 1:
-- Monorepo scaffold, Laravel API, React TypeScript app.
-- PostgreSQL migrations for all tables above, Eloquent models with relationships.
-- Idempotent seeders with a realistic catalogue, sellers, offers, keys, homepage blocks and a demo user.
-- GET /api/health endpoint. Frontend builds clean and shows API status.
-- Deploy ready backend (Dockerfile, render.yaml).
+GitHub is the single source of truth. Both hosts deploy from this repo,
+branch main. Nobody uploads builds by hand.
 
-Not done yet, planned next:
-- Store API and UI with filters, sorting, pagination (Milestone 2).
-- Homepage block endpoints, one per block, and the homepage UI (Milestone 3).
-- Fuzzy search with pg_trgm (Milestone 4).
-- Product page with seller offers (Milestone 5).
-- Auth with JWT (Milestone 6).
-- Checkout, simulated payment, key allocation, order history (Milestone 7).
-- Final deploy and smoke test (Milestone 8).
+- Vercel: the project eneba-marketplace is linked to this repo, root
+  directory frontend, production branch main. A push to main deploys the
+  frontend on its own.
+- Neon: created inside the Vercel project (Storage, Create Database,
+  Neon), free plan, Frankfurt, connected to all environments. That is
+  where DATABASE_URL and the other Neon vars come from. Neon free does
+  not expire, which is why it was picked over Render Postgres.
+- Render: the service is created in the Render dashboard (workspace
+  My Workspace) from this repo with the render.yaml blueprint in the
+  root: service name eneba-marketplace-api, Docker runtime, root
+  directory backend, free plan, health check path /api/health. The
+  start command in the Dockerfile runs config cache, migrations and the
+  idempotent seed against Neon, then serves on the PORT Render sets.
+  Env vars from the table above are set in the Render dashboard only.
 
-## Deploy status at Milestone 1
+## Testing
 
-- Frontend is live on Vercel: https://eneba-marketplace-mubaraqyusuf.vercel.app (project eneba-marketplace, team mubaraqyusuf). Heads up: the plain eneba-marketplace.vercel.app address belongs to someone else, Vercel gave us the team alias instead.
-- Backend is not deployed yet. Render account setup comes first, then the Docker deploy from render.yaml.
-- Neon database is not created yet. The Vercel connector cannot create Neon storage, so it is a manual step in the Vercel dashboard (Storage, Create Database, Neon). No DATABASE_URL is in this repo.
+Backend feature tests (PHPUnit, against a local PostgreSQL test database,
+using factories, not seed data):
 
-## Deploy plan
+```bash
+cd backend
+php artisan test
+```
 
-- Frontend: Vercel, project `eneba-marketplace`, root directory `frontend`. This is the public link we submit.
-- Backend: Render, Docker, using `backend/Dockerfile` and `render.yaml`. Vercel cannot run Laravel properly, so the PHP app needs a host like Render.
-- Database: Neon PostgreSQL created through Vercel Storage. The backend on Render connects to the same Neon database.
+They cover: typo and partial search cases, checkout success with key and
+stock drop, failed payment with no key and no order, two buyers racing
+for the last key (only one gets it), checkout blocked when signed out,
+and one user being unable to read another user order.
+
+Frontend checks:
+
+```bash
+cd frontend
+npm run build
+npm run lint
+npm run test:e2e
+```
+
+The end to end test (Playwright) walks the full purchase path on the
+local stack: home loads, search for a game, open the product, add to
+cart, sign in as the demo user, check out, and a key is shown.
+
+## Scope
+
+In, done properly: the purchase path. Homepage blocks, store, fuzzy
+search, product page with seller offers, cart, auth, checkout with key
+delivery, order history.
+
+| Out | Reason |
+|---|---|
+| Admin panel | Does not prove the purchase path works |
+| Seller portal | Sellers are seeded data in this scope |
+| Reviews | Extra tables and pages, proves nothing about buying |
+| Wishlist | A second cart in effect, time went to checkout depth |
+| Refunds | Needs payment states a simulated payment does not have |
+| Real payments | The brief allows simulated payment, no real money on purpose |
+| Multi currency | EUR only, one clear price story |
+
+## Known limits, stated honest
+
+- Render free sleeps after about 15 minutes idle. The first request after
+  that can take about a minute. The health check and retries cover it,
+  but the wait is real.
+- The plain eneba-marketplace.vercel.app URL is taken by an unrelated
+  project. The app uses the team alias listed at the top.
+- Search understands partial names and typos. It does not understand
+  synonyms or meaning. "Football game" will not find a football title.
+- Cover art is hotlinked from the Steam CDN. Every URL was checked when
+  seeded. Three games are not on Steam (Minecraft, Zelda, Gran Turismo 7)
+  and show a designed fallback tile instead.
+- This build machine cannot open a direct TCP connection to Neon (its
+  network proxy blocks port 5432), so the Neon link is proven by the
+  Render deploy running migrations and seed against it, not from local.

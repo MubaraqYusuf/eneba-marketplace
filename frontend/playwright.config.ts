@@ -11,6 +11,10 @@ import { defineConfig } from '@playwright/test'
 export default defineConfig({
   testDir: './e2e',
   timeout: 60_000,
+  // The live API is served by php artisan serve on a small instance and
+  // answers in seconds, not milliseconds. Local runs stay fast, live
+  // runs need the longer assertion window.
+  expect: { timeout: 30_000 },
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:4173',
     trace: 'retain-on-failure',

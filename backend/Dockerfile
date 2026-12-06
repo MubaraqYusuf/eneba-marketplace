@@ -19,5 +19,5 @@ EXPOSE 8000
 # 1. config:cache, only now, because env vars exist at run time, not build time.
 # 2. migrations against Neon (use the direct Neon connection for this).
 # 3. seed, the seeder is idempotent so running it on every deploy is safe.
-# 4. serve on the PORT Render gives us.
+# 4. serve on the PORT the host gives us (7860 on Hugging Face Spaces).
 CMD php artisan config:cache && php artisan migrate --force && php artisan db:seed --force && php artisan serve --host=0.0.0.0 --port=${PORT:-8000}

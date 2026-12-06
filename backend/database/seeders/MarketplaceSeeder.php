@@ -1,28 +1,42 @@
 <?php
 namespace Database\Seeders;
-use App\Models\DigitalKey;
-use App\Models\HomepageBlock;
-use App\Models\Offer;
-use App\Models\Product;
-use App\Models\ProductPlatform;
-use App\Models\Seller;
-use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 class MarketplaceSeeder extends Seeder
 {
     public function run(): void
     {
+        // Why bulk writes: this seeder used to write row by row through the
+        // models, roughly 2,700 saves and about 5,000 queries. Against a
+        // remote database every query is a network round trip, so seeding
+        // at deploy time crawled. The data below is unchanged, only the
+        // write path changed: rows are built as arrays and written with
+        // chunked upsert and insertOrIgnore calls, and ids are read back
+        // with bulk selects keyed by the unique columns. Still idempotent:
+        // a second run writes the same values and adds no rows.
+        //
+        // One timestamp for every row this run writes. Bulk writes do not
+        // manage timestamps the way model saves do, so they are set here.
+        $now = now()->format('Y-m-d H:i:s');
+
+        // Sellers first: offers need their ids. One upsert for all eight,
+        // keyed on the unique name.
         $sellerNames = ['KeyForge','PixelKeys','GameVault LT','Nordic Keys','InstantPlay','KeyNest','PlayDirect','MegaKey Store'];
-        $sellers = [];
+        $sellerRows = [];
         foreach ($sellerNames as $i => $name) {
-            $sellers[] = Seller::updateOrCreate(['name' => $name], [
+            $sellerRows[] = [
+                'name' => $name,
                 'rating' => 4.5 + (($i % 5) * 0.1),
                 'sales_count' => 1000 + ($i * 1373),
                 'is_verified' => $i % 3 !== 2,
-            ]);
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
         }
+        DB::table('sellers')->upsert($sellerRows, ['name'], ['rating', 'sales_count', 'is_verified', 'updated_at']);
+        $sellerIds = DB::table('sellers')->pluck('id', 'name');
         $gradients = [
             'linear-gradient(135deg,#1a0533,#6d28d9)',
             'linear-gradient(135deg,#0f172a,#7c3aed)',
@@ -261,8 +275,12 @@ class MarketplaceSeeder extends Seeder
             ['title' => "Age of Empires IV", 'genre' => "Strategy", 'platforms' => ["Steam", "Xbox"], 'base_price' => 39.99, 'release_date' => '2021-10-28'],
             ['title' => "Total War: Warhammer III", 'genre' => "Strategy", 'platforms' => ["Steam"], 'base_price' => 59.99, 'release_date' => '2022-02-17'],
             ['title' => "XCOM 2", 'genre' => "Strategy", 'platforms' => ["Steam", "PlayStation", "Xbox"], 'base_price' => 59.99, 'release_date' => '2016-02-05'],        ];
+        // Products: every row built in memory, then one upsert keyed on the
+        // unique slug. Ids are read back in one query, keyed by slug.
+        $productRows = [];
         foreach ($games as $i => $game) {
-            $product = Product::updateOrCreate(['slug' => Str::slug($game['title'])], [
+            $productRows[] = [
+                'slug' => Str::slug($game['title']),
                 'title' => $game['title'],
                 'description' => $descriptions[$game['title']] ?? ($game['title'] . ' digital key. Instant delivery after checkout.'),
                 'aliases' => $aliases[$game['title']] ?? null,
@@ -276,29 +294,135 @@ class MarketplaceSeeder extends Seeder
                     : null,
                 'sales_count' => (53 - $i) * 173 + (($i * 37) % 90),
                 'is_active' => true,
-            ]);
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+        DB::table('products')->upsert($productRows, ['slug'], [
+            'title', 'description', 'aliases', 'genre', 'release_date', 'base_price',
+            'cover_label', 'cover_gradient', 'cover_image_url', 'sales_count', 'is_active', 'updated_at',
+        ]);
+        $productIds = DB::table('products')->pluck('id', 'slug');
+
+        // Product platforms: chunked insertOrIgnore on the unique
+        // (product_id, platform) pair.
+        $platformRows = [];
+        foreach ($games as $game) {
+            $productId = $productIds[Str::slug($game['title'])];
             foreach ($game['platforms'] as $platform) {
-                ProductPlatform::firstOrCreate(['product_id' => $product->id, 'platform' => $platform]);
-            }
-            $offerCount = 2 + ($i % 4);
-            for ($j = 0; $j < $offerCount; $j++) {
-                $seller = $sellers[($i + $j) % count($sellers)];
-                $factor = 0.82 + ((($i * 7) + ($j * 13)) % 25) / 100;
-                $price = round($game['base_price'] * $factor, 2);
-                $region = ($j % 3 === 2) ? 'Europe' : 'Global';
-                $keyCount = 5 + ((($i + $j) % 16));
-                $offer = Offer::updateOrCreate(
-                    ['product_id' => $product->id, 'seller_id' => $seller->id, 'region' => $region],
-                    ['price' => $price, 'stock_count' => $keyCount, 'delivery_type' => 'instant']
-                );
-                for ($k = 1; $k <= $keyCount; $k++) {
-                    $code = sprintf('ENEBA-%05d-%05d-%05d', $product->id, $offer->id, $k);
-                    DigitalKey::firstOrCreate(['key_value' => $code], [
-                        'offer_id' => $offer->id, 'status' => 'available',
-                    ]);
-                }
+                $platformRows[] = [
+                    'product_id' => $productId,
+                    'platform' => $platform,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
             }
         }
+        foreach (array_chunk($platformRows, 500) as $chunk) {
+            DB::table('product_platforms')->insertOrIgnore($chunk);
+        }
+
+        // Offers have no unique constraint on (product_id, seller_id, region),
+        // so there is no database conflict target to upsert against. Their
+        // upsert is done by hand instead: build the wanted rows, read the
+        // existing ones in one query, insert the missing ones in chunks and
+        // update the changed ones with one UPDATE per chunk joined on a
+        // VALUES list. Same end state as updateOrCreate, a handful of queries.
+        $wantedOffers = [];
+        foreach ($games as $i => $game) {
+            $productId = $productIds[Str::slug($game['title'])];
+            $offerCount = 2 + ($i % 4);
+            for ($j = 0; $j < $offerCount; $j++) {
+                $sellerId = $sellerIds[$sellerNames[($i + $j) % count($sellerNames)]];
+                $factor = 0.82 + ((($i * 7) + ($j * 13)) % 25) / 100;
+                $keyCount = 5 + ((($i + $j) % 16));
+                $wantedOffers[] = [
+                    'product_id' => $productId,
+                    'seller_id' => $sellerId,
+                    'region' => ($j % 3 === 2) ? 'Europe' : 'Global',
+                    'price' => round($game['base_price'] * $factor, 2),
+                    'stock_count' => $keyCount,
+                    'delivery_type' => 'instant',
+                    'key_count' => $keyCount,
+                ];
+            }
+        }
+        $existingOffers = [];
+        foreach (DB::table('offers')->get(['id', 'product_id', 'seller_id', 'region', 'price', 'stock_count', 'delivery_type']) as $offer) {
+            $existingOffers[$offer->product_id . '|' . $offer->seller_id . '|' . $offer->region] = $offer;
+        }
+        $offerInserts = [];
+        $offerUpdates = [];
+        foreach ($wantedOffers as $wanted) {
+            $key = $wanted['product_id'] . '|' . $wanted['seller_id'] . '|' . $wanted['region'];
+            $existing = $existingOffers[$key] ?? null;
+            if ($existing === null) {
+                $offerInserts[] = $wanted;
+            } elseif ((float) $existing->price !== $wanted['price']
+                || (int) $existing->stock_count !== $wanted['stock_count']
+                || $existing->delivery_type !== $wanted['delivery_type']) {
+                $offerUpdates[] = $wanted;
+            }
+        }
+        foreach (array_chunk($offerInserts, 500) as $chunk) {
+            $rows = [];
+            foreach ($chunk as $offer) {
+                $rows[] = [
+                    'product_id' => $offer['product_id'],
+                    'seller_id' => $offer['seller_id'],
+                    'region' => $offer['region'],
+                    'price' => $offer['price'],
+                    'stock_count' => $offer['stock_count'],
+                    'delivery_type' => $offer['delivery_type'],
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            }
+            DB::table('offers')->insert($rows);
+        }
+        foreach (array_chunk($offerUpdates, 500) as $chunk) {
+            $tuples = implode(', ', array_fill(0, count($chunk), '(?::bigint, ?::bigint, ?, ?::numeric, ?::integer, ?, ?::timestamp)'));
+            $bindings = [];
+            foreach ($chunk as $offer) {
+                array_push($bindings, $offer['product_id'], $offer['seller_id'], $offer['region'],
+                    number_format($offer['price'], 2, '.', ''), $offer['stock_count'], $offer['delivery_type'], $now);
+            }
+            DB::statement(
+                'UPDATE offers AS o SET price = v.price, stock_count = v.stock_count, delivery_type = v.delivery_type, updated_at = v.updated_at '
+                . "FROM (VALUES {$tuples}) AS v(product_id, seller_id, region, price, stock_count, delivery_type, updated_at) "
+                . 'WHERE o.product_id = v.product_id AND o.seller_id = v.seller_id AND o.region = v.region',
+                $bindings
+            );
+        }
+        $offerIds = [];
+        foreach (DB::table('offers')->get(['id', 'product_id', 'seller_id', 'region']) as $offer) {
+            $offerIds[$offer->product_id . '|' . $offer->seller_id . '|' . $offer->region] = $offer->id;
+        }
+
+        // Digital keys: every key row built in memory, then chunked
+        // insertOrIgnore on the unique key_value instead of one firstOrCreate
+        // per key. Existing keys keep their status, so a key that was sold
+        // stays sold on a reseed, same as before.
+        $keyRows = [];
+        foreach ($wantedOffers as $offer) {
+            $offerId = $offerIds[$offer['product_id'] . '|' . $offer['seller_id'] . '|' . $offer['region']];
+            for ($k = 1; $k <= $offer['key_count']; $k++) {
+                $keyRows[] = [
+                    'offer_id' => $offerId,
+                    'key_value' => sprintf('ENEBA-%05d-%05d-%05d', $offer['product_id'], $offerId, $k),
+                    'status' => 'available',
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            }
+        }
+        foreach (array_chunk($keyRows, 1000) as $chunk) {
+            DB::table('digital_keys')->insertOrIgnore($chunk);
+        }
+
+        // Homepage blocks: one upsert keyed on the unique block_key. The
+        // config column is json, so it is encoded by hand for the query
+        // builder.
         $blocks = [
             ['block_key' => 'hero', 'title' => 'Top deals, instant delivery', 'position' => 1, 'config' => ['limit' => 3]],
             ['block_key' => 'best-sellers', 'title' => 'Best sellers', 'position' => 2, 'config' => ['limit' => 10, 'sort' => 'sales']],
@@ -306,11 +430,27 @@ class MarketplaceSeeder extends Seeder
             ['block_key' => 'trending', 'title' => 'Trending now', 'position' => 4, 'config' => ['limit' => 10, 'sort' => 'views']],
             ['block_key' => 'new-releases', 'title' => 'New releases', 'position' => 5, 'config' => ['limit' => 10, 'sort' => 'release_date']],
         ];
+        $blockRows = [];
         foreach ($blocks as $block) {
-            HomepageBlock::updateOrCreate(['block_key' => $block['block_key']], $block + ['is_enabled' => true]);
+            $blockRows[] = [
+                'block_key' => $block['block_key'],
+                'title' => $block['title'],
+                'position' => $block['position'],
+                'config' => json_encode($block['config']),
+                'is_enabled' => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
         }
-        User::updateOrCreate(['email' => 'demo@eneba.local'], [
-            'name' => 'Demo User', 'password' => Hash::make('demo1234'),
-        ]);
+        DB::table('homepage_blocks')->upsert($blockRows, ['block_key'], ['title', 'position', 'config', 'is_enabled', 'updated_at']);
+
+        // Demo user: one upsert keyed on the unique email.
+        DB::table('users')->upsert([[
+            'name' => 'Demo User',
+            'email' => 'demo@eneba.local',
+            'password' => Hash::make('demo1234'),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]], ['email'], ['name', 'password', 'updated_at']);
     }
 }

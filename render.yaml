@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: eneba-marketplace-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_PORT
+        value: "5432"
+      # Set DB_HOST, DB_DATABASE, DB_USERNAME, DB_PASSWORD and APP_KEY
+      # in the Render dashboard from the Neon database details.
+      # Never put real values in this file.

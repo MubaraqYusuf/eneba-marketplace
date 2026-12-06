@@ -76,6 +76,12 @@ Not done yet, planned next:
 - Checkout, simulated payment, key allocation, order history (Milestone 7).
 - Final deploy and smoke test (Milestone 8).
 
+## Deploy status at Milestone 1
+
+- Frontend is live on Vercel: https://eneba-marketplace-mubaraqyusuf.vercel.app (project eneba-marketplace, team mubaraqyusuf). Heads up: the plain eneba-marketplace.vercel.app address belongs to someone else, Vercel gave us the team alias instead.
+- Backend is not deployed yet. Render account setup comes first, then the Docker deploy from render.yaml.
+- Neon database is not created yet. The Vercel connector cannot create Neon storage, so it is a manual step in the Vercel dashboard (Storage, Create Database, Neon). No DATABASE_URL is in this repo.
+
 ## Deploy plan
 
 - Frontend: Vercel, project `eneba-marketplace`, root directory `frontend`. This is the public link we submit.

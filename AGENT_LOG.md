@@ -66,3 +66,13 @@ Tested, real numbers:
 - Frontend: npm run build passed clean (TypeScript plus Vite build).
 
 Deploy status is recorded at the end of this file as it happens, and in the Milestone 1 report in chat. This log will be updated again at Milestone 2.
+
+## Milestone 1: deploy attempts, real results
+
+- GitHub: connector is connected as MubaraqYusuf, but creating the repo failed. create_repository returned: 403 Resource not accessible by integration. That means the Muse GitHub App installation has not been completed or has not granted repo access yet. Fix Sunshine has to do: open the GitHub App install link, install or configure the Muse app on his account, and select or allow repository creation/access. After that the push can be retried. Local git history is ready (5 clean commits), nothing was faked.
+- Vercel: project eneba-marketplace was created in Sunshine's team (root directory frontend, Vite). Deployment went READY. Smoke test results below.
+- Important name problem: the plain URL eneba-marketplace.vercel.app is taken by someone else. It loads another person's project (title: Intersheba, demo game key store). We did not pick another project name, as instructed. Our live aliases are eneba-marketplace-mubaraqyusuf.vercel.app and eneba-marketplace-beryl.vercel.app. Sunshine has to decide how to handle this, options are in the Milestone 1 report.
+- SSO protection was on by default and sent visitors to a Vercel login. We turned it off for this project, the site is public now.
+- Smoke test on https://eneba-marketplace-mubaraqyusuf.vercel.app: HTTP 200, title eneba-marketplace, our built JS bundle loads, hero text "Top deals, instant delivery" and the Milestone 1 note are in the bundle. API status on the page will show not reachable until the Laravel backend is live on Render, that is expected at this step.
+- Neon: the Vercel connector tools cannot create Neon storage, they only offer Blob storage creation. So no DATABASE_URL exists yet and none was invented. Sunshine creates Neon in the Vercel dashboard: project, Storage tab, Create Database, Neon. That injects DATABASE_URL into the Vercel project.
+- Render: backend deploy is still blocked on the Render account signup Sunshine is doing in the browser. Code is deploy ready with backend/Dockerfile and render.yaml.

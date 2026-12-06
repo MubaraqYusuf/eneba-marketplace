@@ -170,3 +170,9 @@ What was done:
 - Performance: hero and rail skeletons rebuilt to match the loaded layout, layout shift went from 0.258 to 0 on every later run. Route level code splitting added (all pages except Home lazy, main bundle 344 kB to 324 kB). Lighthouse runs in this pass: 75, 80, 74, then 69, 84, 83 after splitting. Median of the last three is 83, the earlier score was a single 77 run. Accessibility 100 on every run. The swing is the shared build machine and is reported as a swing, not hidden.
 - Playwright: 6 passed, the full purchase flow to a delivered key plus the screenshot set at 360, 768 and 1440, store and product. Screenshots updated in docs/screenshots. Local Chrome still cannot load Steam covers (network limit of this machine), so local shots show fallback tiles, the live site is the cover proof.
 - QA notes for this pass, including the honest differ lists against the benchmark and against eneba.com, are in docs/QA.md.
+
+## Database change: fresh Neon at neon.tech, 2026-12-06
+
+Sunshine call: stop trying to pull Neon values out of Vercel, that loop is dead. The Vercel reveal flow demands a fresh email code every few minutes and the codes kept expiring mid task.
+
+New approach, applied to the docs in this round: the live database is a fresh Neon database created directly at neon.tech with GitHub sign in (project eneba-marketplace, Frankfurt). Its values go into the Koyeb service settings only. Migrations and seed run on deploy and fill it, the data is seed only, so a fresh database costs nothing. The Vercel created Neon database is unused now. README.md and DECISIONS.md say this as the current state, with the one honest line on why, and a dated decision entry records it. The older history (Neon created through Vercel) stays in this log and in DECISIONS.md as history, it is no longer the current state. Env var names are unchanged, and no value was written in git or in this log.

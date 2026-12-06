@@ -192,15 +192,20 @@ same repo. Nobody uploads builds by hand.
 - Vercel: the project eneba-marketplace is linked to this repo, root
   directory frontend, production branch main. A push to main deploys the
   frontend on its own.
-- Neon: created inside the Vercel project (Storage, Create Database,
-  Neon), free plan, Frankfurt, connected to all environments. That is
-  where DATABASE_URL and the other Neon vars come from. Neon free does
-  not expire, which is why it was picked over Render Postgres.
+- Neon: the live database was created directly at neon.tech (GitHub
+  sign in, project eneba-marketplace, Frankfurt, free plan). Its
+  values go into the Koyeb service settings only. An earlier Neon
+  database created through Vercel is not used anymore: its reveal
+  flow demands a fresh email code every few minutes, which kept
+  expiring mid task and made scripted deploys impractical. The data
+  is seed only, so a fresh database costs nothing, migrations and
+  seed fill it on deploy. Neon free does not expire, which is why it
+  was picked over Render Postgres.
 - Koyeb: the service is created from this repo (GitHub sign up,
   Frankfurt, free forever instance, no card), builder Docker, root
   directory backend, so it builds the backend Dockerfile. Env vars
   from the table above are set in the Koyeb service settings only,
-  values from the Neon details in Vercel. The start command in the
+  values from the neon.tech project. The start command in the
   Dockerfile runs config cache, migrations and the idempotent seed
   against Neon, then serves on the PORT Koyeb sets. Two hosts were
   dropped to get here: Render wanted a card to create the first free

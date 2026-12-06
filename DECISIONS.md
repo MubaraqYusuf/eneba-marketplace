@@ -23,7 +23,7 @@ Cut, and why:
 
 - Frontend goes on Vercel, project name eneba-marketplace. The public link we submit is the Vercel link.
 - Vercel does not run Laravel properly, it is built for frontend and serverless, not a long running PHP app. So the backend goes on a host that runs PHP and Docker. That host is now Koyeb, see the host switch entries at the end of this file. Render and Hugging Face Spaces were both tried and dropped before it.
-- Database is Neon PostgreSQL, created through Vercel (Storage, Create Database, Neon). Neon gives one DATABASE_URL. The Vercel project gets it injected for the frontend project, and the same Neon database is used by the Laravel backend on Koyeb through the env vars set in the Koyeb service settings. No real DATABASE_URL or any secret is ever committed to git, only .env.example placeholders.
+- Database is Neon PostgreSQL, created directly at neon.tech (GitHub sign in, project eneba-marketplace, Frankfurt). Its values live in the Koyeb service settings only, and the Laravel backend uses that database. History: a first Neon database was created through Vercel earlier, it is not used anymore, see the database change entry at the end of this file. No real DATABASE_URL or any secret is ever committed to git, only .env.example placeholders.
 - Status at Milestone 1: code was deploy ready (backend Dockerfile in the repo, a render.yaml was added then and removed later when Render was dropped). Vercel deploy was attempted in Milestone 1.
 
 ## Data model calls
@@ -64,7 +64,7 @@ Two hosts were tried and dropped, honestly recorded, before Koyeb.
 - Attempt 2, Hugging Face Spaces, dropped. Prep was built for it (a Space README, a sync script, docs), then the create step failed on the free account (username mubaraqyusuf, email verified) with the exact problem: hosting Docker Spaces on free cpu-basic requires a PRO subscription. Only static Spaces are free now. All Hugging Face prep was removed from the repo again, nothing HF specific stays.
 - Backend host is now Koyeb. Why it was picked: the free instance is free forever (0.1 vCPU, 512 MB), Frankfurt region, sign up with GitHub, usually no card, and it deploys straight from this GitHub repo with the backend Dockerfile, the same pattern Render would have used.
 - No code change was needed for any of these hosts. The Dockerfile already serves on the PORT the host gives it, and the start command still runs config cache, migrations and the idempotent seed against Neon before it serves.
-- Env vars keep the same names as the old list. On Koyeb they are set in the service settings, values from the Neon details in Vercel only. No real value is written in this repo.
+- Env vars keep the same names as the old list. On Koyeb they are set in the service settings, values from the neon.tech project only. No real value is written in this repo.
 - Trade off: the Koyeb free instance scales to zero after about 1 hour idle and wakes on request. The first request after that can be slow. Accepted, it is free and the wake is automatic.
 - render.yaml was removed from the repo, because Render is dropped. Keeping it would point a reviewer at the wrong host. It is not kept as an alternative, the host is Koyeb.
 
@@ -76,3 +76,9 @@ Two hosts were tried and dropped, honestly recorded, before Koyeb.
 - Aliases are a text column on products, a comma separated list, matched in SearchService next to the title. Chosen over an aliases table: at 54 products a table is more machinery for the same job. Tests prove gta, rdr2, fifa, cod and spiderman, and the old typo cases still pass.
 - Descriptions: the seeder template one liner was replaced with a real description per game, written for this project in our own words. Not copied from store pages or from the benchmark.
 - Performance work in this pass: skeletons that match the loaded layout (layout shift 0.258 down to 0), route level code splitting, sized images with a fixed aspect box. Lighthouse on this shared build machine swings a lot (69 to 84), median of the last three runs 83 against the single 77 run before. We report the swing, not just the best number.
+
+## Database change, 2026-12-06
+
+- The live database is a fresh Neon database created directly at neon.tech with GitHub sign in: project eneba-marketplace, Frankfurt. Its values go into Koyeb only.
+- The Neon database created through Vercel earlier is abandoned and unused. Reason, honest: the Vercel reveal flow demands a fresh email code every few minutes, and the codes kept expiring mid task, which made pulling the values for scripted deploys impractical. The data is seed only, so a fresh database costs nothing, migrations and the idempotent seed run on deploy and fill it.
+- Env var names are unchanged. Values live in the Koyeb service settings only, never in git.

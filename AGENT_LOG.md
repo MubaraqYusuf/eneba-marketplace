@@ -132,3 +132,15 @@ Hosting step:
 ## Correction on the Render URL, checked live
 
 The address eneba-marketplace-api.onrender.com answers our health shape (status ok, database ok, pg_trgm), but deeper live checks prove it is NOT our backend: its products use a different data shape (name, single platform object, price in cents), it has over a hundred products in 53 pages where we seed 54, and it has no /api/search route at all. It belongs to another project, the same pattern as the taken plain Vercel URL. So our Render service still does not exist, and VITE_API_BASE_URL was NOT pointed at that address. When the service is created in the dashboard, the name eneba-marketplace-api is taken, so pick a free name such as eneba-marketplace-api-mubaraq, same spec otherwise.
+
+## Host switch: Render dropped, Hugging Face Spaces in, 2026-12-06
+
+Sunshine decision: switch the backend host from Render to Hugging Face Spaces, no card. Render was dropped because it demanded a card to create the first free web service, with a $1.00 temporary validation hold, and Sunshine chose no card.
+
+What was done in the repo:
+- New deploy/hf folder: a Space README with docker frontmatter (title eneba-marketplace-api, sdk docker, app_port 7860), a sync script that copies backend/ into a checked out Space repo (no vendor, no .env in the copy, Space README wins), and deploy notes with the full steps.
+- render.yaml removed from the repo. DECISIONS.md got a dated host switch entry and its older hosting lines were fixed so the file does not contradict itself. README.md and ARCHITECTURE.md now name Hugging Face Spaces as the backend host, with the new known limit: free Spaces sleep after about 48 hours idle and wake on request.
+- The Dockerfile comment about PORT was fixed to say the host, not Render. No code change was needed, the start command already serves on the PORT the host sets, and Spaces sets PORT=7860.
+- Env var names stay the same. On Hugging Face they will be set as Space secrets and variables, values from the Neon details in Vercel only. No real value was written anywhere.
+
+The Hugging Face account and Space creation run in the main chat in parallel, not in this step. Expected public API base once created: https://mubaraqyusuf-eneba-marketplace-api.hf.space, no live claim until it answers. Past mentions of Render earlier in this log are history, they describe what was true at the time.

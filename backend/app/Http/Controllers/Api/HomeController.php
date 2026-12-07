@@ -5,6 +5,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductResource;
 use App\Services\CatalogService;
 use App\Services\HomeBlockService;
+use App\Support\PublicCache;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -26,11 +27,16 @@ class HomeController extends Controller
 
     private function respond(string $key): JsonResponse
     {
-        $result = $this->blocks->block($key);
-        return response()->json([
-            'block' => $result['block'],
-            'products' => ProductResource::collection($result['products']),
-        ]);
+        // Cached: the blocks are seeded demo data and never change
+        // through the app, so the second read costs no queries.
+        $body = PublicCache::remember("home:block:{$key}", function () use ($key) {
+            $result = $this->blocks->block($key);
+            return [
+                'block' => $result['block'],
+                'products' => ProductResource::collection($result['products'])->toArray(request()),
+            ];
+        });
+        return response()->json($body);
     }
 
     public function hero(): JsonResponse { return $this->respond('hero'); }
@@ -41,16 +47,23 @@ class HomeController extends Controller
 
     public function index(): JsonResponse
     {
-        $body = [];
-        foreach ($this->blocks->all() as $key => $result) {
-            $body[$key] = [
-                'block' => $result['block'],
-                'products' => ProductResource::collection($result['products']),
-            ];
-        }
-        // Facets ride along so the category tiles do not need their
-        // own products read, the sixth request the old home page made.
-        $body['facets'] = $this->catalog->facets();
+        // One cached entry for the whole home page: five blocks plus
+        // facets. The single block entries are separate keys, so the
+        // aggregated and single endpoints can never disagree.
+        $body = PublicCache::remember('home:all', function () {
+            $body = [];
+            foreach ($this->blocks->all() as $key => $result) {
+                $body[$key] = [
+                    'block' => $result['block'],
+                    'products' => ProductResource::collection($result['products'])->toArray(request()),
+                ];
+            }
+            // Facets ride along so the category tiles do not need their
+            // own products read, the sixth request the old home page made.
+            $body['facets'] = $this->catalog->facets();
+
+            return $body;
+        });
 
         return response()->json($body);
     }

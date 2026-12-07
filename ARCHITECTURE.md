@@ -48,6 +48,39 @@ the same everywhere.
   The one place a query is complex, fuzzy search, it is hidden inside
   SearchService, which is the same idea applied only where it earns it.
 
+## Response cache, public reads only
+
+The public read endpoints cache their full JSON response for one
+hour: GET /api/home, the five single home block endpoints,
+GET /api/products (list) and GET /api/products/{slug} (detail).
+The helper is App\Support\PublicCache, file driver, picked
+explicitly, so it needs no new infrastructure, no new env vars and
+no new services. The file cache lives inside the container, so a
+redeploy starts empty and can never serve entries from an older
+build.
+
+Why one hour is safe: the catalogue is seeded demo data. Nothing in
+the app writes to products, offers or homepage blocks, so a cached
+read cannot go stale from app traffic. The products list key carries
+every parameter that changes the response (filters, sort, search
+term, page, page size), so two different listings never share an
+entry. Offer stock is not cached: the offers endpoint counts
+available keys live on every call, so the product page can never
+show stock that is not really there.
+
+One rule the cache obeys: plain arrays and scalars only. Laravel
+does not unserialize objects from cache storage by default, so the
+controllers resolve API Resources to arrays before writing an
+entry. Nothing behind auth is cached, and neither are checkout,
+orders, login, register or search.
+
+Why it exists: on Railway every request pays about 1.2 seconds for
+PHP boot plus a database connection to Neon, then about 1 second
+per query, so GET /api/home took over 7 seconds live. A cached call
+skips the database entirely, so the live wait drops to boot time
+plus a file read. Local proof: first /api/home call 0.84s, cached
+calls 0.008 to 0.010s.
+
 ## Why Sanctum
 
 Laravel Sanctum personal access tokens. The frontend is a separate

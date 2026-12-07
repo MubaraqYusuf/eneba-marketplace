@@ -14,10 +14,12 @@ Laravel API on PostgreSQL.
 
 Note on the live URL: the plain eneba-marketplace.vercel.app address is
 taken by an unrelated project, so the app runs on the team alias above.
-Same project, same deployment. Other Vercel addresses for this project,
-such as eneba-marketplace-beryl.vercel.app, are stale preview builds.
-They were built before the live API address was set, so their shop shows
-the API as unreachable. Only the team alias above is the live site.
+Correction: eneba-marketplace-beryl.vercel.app is not a stale preview
+build. It is an alias on the same current production deployment as the
+team alias above, with the same code. It failed earlier only because
+the Railway API allowed just the main origin, and that CORS setting
+now lists both origins. Both addresses work. The submission lists only
+the team alias above as the live site.
 
 ## Screenshots
 

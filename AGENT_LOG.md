@@ -263,3 +263,29 @@ access key, add the three GitHub secrets (AWS_ACCESS_KEY_ID,
 AWS_SECRET_ACCESS_KEY, AWS_ACCOUNT_ID), create the App Runner service with
 the 14 env vars. Railway stays live until the App Runner URL answers
 health 200, then VITE_API_BASE_URL switches and the live checks rerun.
+
+## AWS move paused, live site verified, 2026-12-07
+
+The AWS move is paused. It resumes tomorrow at Sunshine's say so, and
+the live Railway site is the submitted host until then.
+
+Blockers that stopped the console work on 2026-12-07:
+- AWS sign-in: the saved root email (the student email) does not match
+  AWS account 266429503337. Four root attempts failed with "no account
+  exists with that sign-in information", one IAM attempt failed with
+  "authentication information is incorrect", and AWS threw a
+  verification check once that the browser could not pass. Nothing was
+  created in AWS and nothing was charged. The correct root email, or
+  the user signing in himself, unblocks it.
+- GitHub Actions is not running on eneba-marketplace. The workflow file
+  is on main (commit 0c1d178) but the workflow page says Actions is not
+  enabled and the Enable link returns a 404. Toggling Settings, Actions
+  did not clear it after 40 plus minutes. The image cannot build until
+  Actions runs on this repo.
+
+Paused 2026-12-07 02:39 EET. Verified the same morning at 06:50 EET:
+Railway API health 200 with database connected, live site 200,
+products endpoint 200 returning Elden Ring first. The live purchase
+flow was already proven on Railway before the pause, and the live URL
+never changes. Deadline is Wed 9 Dec 2026, so the submission goes out
+now on the verified Railway host instead of waiting on AWS.

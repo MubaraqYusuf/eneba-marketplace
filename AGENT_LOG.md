@@ -332,3 +332,68 @@ and the aggregated data matches the five single endpoints exactly.
 Live timing on Railway after the push is still to be checked, one
 request should cut the wait a lot but the per request latency there
 is what it is until the host changes.
+
+## Beryl address: CORS, not a stale build, 2026-12-07
+
+Correction to the section above. The beryl address is not a stale
+preview build. That first read was wrong, and this section corrects it.
+
+What the checks proved: eneba-marketplace-beryl.vercel.app is an alias
+on the same current production deployment as the main URL, with the same
+code. Both addresses serve the same JS file,
+/assets/index-DVVp7Hkt.js, with the same Railway API address. Vercel
+deployment dpl_3CwvAYy7pNuAGcZzYUZFCG7DrAFg lists aliases
+eneba-marketplace-beryl.vercel.app,
+eneba-marketplace-mubaraqyusuf.vercel.app, and
+eneba-marketplace-git-main-mubaraqyusuf.vercel.app.
+
+The real cause: the Railway API only allowed the main origin, so a
+browser on beryl got the API response blocked. That is why beryl showed
+"The shop API is not reachable" while the main address worked in the
+same browser minutes apart.
+
+Fix, done in the Railway dashboard: CORS_ALLOWED_ORIGINS now lists both
+https://eneba-marketplace-mubaraqyusuf.vercel.app and
+https://eneba-marketplace-beryl.vercel.app. Railway redeploy finished
+successfully at 12:51 EET. Beryl was verified loading all products at
+12:52 EET, with no error. The submission still lists only the main live
+URL.
+
+## Public reads cached, home page fast, 2026-12-07
+
+Sunshine prompt in substance: the website is still slow.
+
+What was wrong, measured live after the one call fix: health 1.2 to
+1.5s, one home block 2.2 to 2.5s, products list 2.9 to 3.3s, GET
+/api/home 7.2 to 7.8s. The wait was Railway to Neon round trips, not
+call count alone. Each call paid about 1.2s just to wake up and connect
+to the database, then about a second per query.
+
+Fix, committed as "Cache the public reads so the site loads fast":
+- New file backend/app/Support/PublicCache.php, file driver, 1 hour TTL.
+- Cached: GET /api/home, the five single home block endpoints, GET
+  /api/products list, and GET /api/products/{slug} detail.
+- Not cached: auth, checkout, orders, login, register, and search.
+- Offer stock is still counted live, so the product page cannot show
+  stock that is not there.
+- Plain arrays are cached because the Laravel file cache would not
+  unserialise Eloquent models with the current serializable_classes
+  setting.
+- Cache keys: home:all, home:block:hero, home:block:best-sellers,
+  home:block:deals, home:block:trending, home:block:new-releases,
+  catalog:list:{md5} per filter set, and catalog:product:{slug}.
+
+Gates, all run locally: backend tests 21 passed, 121 assertions.
+Frontend build and lint passed. Dash byte check passed on changed
+files.
+
+Local timing: first GET /api/home 0.84s, cached calls 0.010s and
+0.008s.
+
+Live result, 2026-12-07: first /api/home call after deploy took
+9.103s while filling the cache, then cached calls were 0.3 to 0.9s.
+Browser check at 13:08 to 13:09 EET found home page products in 1 to
+3 seconds on the first load and on two reloads, with no errors. Before
+any fix the home page took 20 to 30 seconds. After the one call fix it
+took 4.3 to 4.5 seconds. After this fix it takes 1 to 3 seconds. First
+call after each deploy is still slow once while the cache fills.

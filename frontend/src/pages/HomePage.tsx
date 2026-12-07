@@ -5,7 +5,17 @@ import ErrorState from '../components/ErrorState'
 import PriceBlock from '../components/PriceBlock'
 import ProductRail from '../components/ProductRail'
 import SkeletonCard from '../components/SkeletonCard'
-import { useFacets, useHomeBlock } from '../features/catalog/hooks'
+import { useHome } from '../features/catalog/hooks'
+import type { FacetsDto, HomeBlockDto } from '../types'
+
+/*
+  Home page, one request. The page used to fire six (one per block
+  plus a facets read) and each one paid for its own database
+  connection, so the page took up to 30 seconds to fill in. Now it
+  makes one useHome() call and every section below gets its data as
+  a prop, so everything lands together. Same sections, same data,
+  same design, just one wait instead of six.
+*/
 
 function RailSkeleton() {
   return (
@@ -39,39 +49,21 @@ function HeroSkeleton() {
   )
 }
 
-function BlockRail({ blockKey, storeLink }: { blockKey: 'best-sellers' | 'deals' | 'trending' | 'new-releases'; storeLink: string }) {
-  const { data, isLoading, isError, error, refetch } = useHomeBlock(blockKey)
-  if (isLoading) return <RailSkeleton />
-  if (isError) {
-    return (
-      <div className="mx-auto w-full max-w-[1240px] px-5 py-6">
-        <ErrorState message={error.message} onRetry={() => void refetch()} />
-      </div>
-    )
-  }
-  if (!data?.block) return null
+function BlockRail({ data, storeLink }: { data: HomeBlockDto; storeLink: string }) {
+  if (!data.block) return null
   return <ProductRail title={data.block.title} products={data.products} storeLink={storeLink} />
 }
 
-function Hero() {
-  const { data, isLoading, isError, error, refetch } = useHomeBlock('hero')
-  if (isLoading) return <HeroSkeleton />
-  if (isError) {
-    return (
-      <div className="mx-auto w-full max-w-[1240px] px-5 py-6">
-        <ErrorState message={error.message} onRetry={() => void refetch()} />
-      </div>
-    )
-  }
+function Hero({ data }: { data: HomeBlockDto }) {
   // Prefer a featured game with real cover art, the hero is visual first.
-  const featured = data?.products.find((p) => p.cover_image_url) ?? data?.products[0]
+  const featured = data.products.find((p) => p.cover_image_url) ?? data.products[0]
   if (!featured) return null
   return (
     <section className="mx-auto w-full max-w-[1240px] px-5 pt-6">
       <div className="grid overflow-hidden rounded-none bg-panel tablet:grid-cols-[300px_1fr]">
         <CoverImage url={featured.cover_image_url} title={featured.title} />
         <div className="flex flex-col justify-center gap-3 p-6 tablet:p-10">
-          <p className="text-sm font-bold uppercase tracking-wide text-deal">{data?.block?.title}</p>
+          <p className="text-sm font-bold uppercase tracking-wide text-deal">{data.block?.title}</p>
           <h1 className="text-3xl font-extrabold leading-tight text-ink tablet:text-4xl">{featured.title}</h1>
           <p className="max-w-lg text-sm text-secondary">
             Compare sellers, pick the best price, and get your key the second you pay. No waiting, no
@@ -98,9 +90,7 @@ function Hero() {
   )
 }
 
-function CategoryTiles() {
-  const { data: facets } = useFacets()
-  if (!facets) return null
+function CategoryTiles({ facets }: { facets: FacetsDto }) {
   const tiles = [
     ...facets.genres.slice(0, 4).map((g) => ({ label: g, to: `/store?genre=${encodeURIComponent(g)}` })),
     ...facets.platforms.slice(0, 2).map((p) => ({ label: p, to: `/store?platform=${encodeURIComponent(p)}` })),
@@ -146,14 +136,43 @@ function TrustStrip() {
 }
 
 export default function HomePage() {
+  const { data, isLoading, isError, error, refetch } = useHome()
+
+  if (isLoading) {
+    return (
+      <main>
+        <HeroSkeleton />
+        <RailSkeleton />
+        <RailSkeleton />
+        <RailSkeleton />
+        <RailSkeleton />
+        <TrustStrip />
+      </main>
+    )
+  }
+
+  if (isError || !data) {
+    return (
+      <main>
+        <div className="mx-auto w-full max-w-[1240px] px-5 py-6">
+          <ErrorState
+            message={error?.message ?? 'The home page did not load. Check your connection and try again.'}
+            onRetry={() => void refetch()}
+          />
+        </div>
+        <TrustStrip />
+      </main>
+    )
+  }
+
   return (
     <main>
-      <Hero />
-      <CategoryTiles />
-      <BlockRail blockKey="best-sellers" storeLink="/store?sort=popular" />
-      <BlockRail blockKey="deals" storeLink="/store?sort=discount" />
-      <BlockRail blockKey="trending" storeLink="/store" />
-      <BlockRail blockKey="new-releases" storeLink="/store?sort=newest" />
+      <Hero data={data.hero} />
+      <CategoryTiles facets={data.facets} />
+      <BlockRail data={data['best-sellers']} storeLink="/store?sort=popular" />
+      <BlockRail data={data.deals} storeLink="/store?sort=discount" />
+      <BlockRail data={data.trending} storeLink="/store" />
+      <BlockRail data={data['new-releases']} storeLink="/store?sort=newest" />
       <TrustStrip />
     </main>
   )

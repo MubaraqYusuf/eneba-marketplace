@@ -61,6 +61,16 @@ export interface HomeBlockDto {
   products: ProductDto[]
 }
 
+/* One home page read: all five blocks plus the filter facets. */
+export interface HomeDto {
+  hero: HomeBlockDto
+  'best-sellers': HomeBlockDto
+  deals: HomeBlockDto
+  trending: HomeBlockDto
+  'new-releases': HomeBlockDto
+  facets: FacetsDto
+}
+
 export interface FacetsDto {
   platforms: string[]
   genres: string[]

@@ -14,7 +14,10 @@ Laravel API on PostgreSQL.
 
 Note on the live URL: the plain eneba-marketplace.vercel.app address is
 taken by an unrelated project, so the app runs on the team alias above.
-Same project, same deployment.
+Same project, same deployment. Other Vercel addresses for this project,
+such as eneba-marketplace-beryl.vercel.app, are stale preview builds.
+They were built before the live API address was set, so their shop shows
+the API as unreachable. Only the team alias above is the live site.
 
 ## Screenshots
 
@@ -116,6 +119,7 @@ on product titles, and indexes where the app actually queries.
 | Method and path | What it does | Auth |
 |---|---|---|
 | GET /api/health | Service and database status | No |
+| GET /api/home | All five home blocks plus facets, one request | No |
 | GET /api/home/hero | Hero block products | No |
 | GET /api/home/best-sellers | Best sellers block | No |
 | GET /api/home/deals | Deals block | No |

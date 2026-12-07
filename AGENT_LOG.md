@@ -289,3 +289,46 @@ products endpoint 200 returning Elden Ring first. The live purchase
 flow was already proven on Railway before the pause, and the live URL
 never changes. Deadline is Wed 9 Dec 2026, so the submission goes out
 now on the verified Railway host instead of waiting on AWS.
+
+## Home page speed fix, one home request, 2026-12-07
+
+Sunshine prompt in substance: fix the speed and push the new and updated
+address to GitHub. A browser check the same morning showed the Store and
+home pages taking about 20 seconds to show products on the live site,
+grey skeletons first, even though each API call takes 2 to 3 seconds.
+
+What was actually wrong: the home page fired six requests, five block
+endpoints plus a facets read that ran a whole products query, and every
+one of them paid for its own database connection to Neon. The calls ran
+in parallel, so the wait did not add up one by one, but six connections
+and six round trips on a slow host still filled the page late. The
+store page was already fine, it makes one products call and the facets
+ride along in the same response, so it did not change.
+
+The fix, committed as "Load the home page in one request":
+- New endpoint GET /api/home returns all five blocks plus the facets
+  in a single response, built from the same HomeBlockService and the
+  same ProductResource, so the data is identical to the five single
+  block endpoints. New test proves the match block by block.
+- The five single block endpoints still work, nothing that calls them
+  breaks. The frontend home page now makes one useHome() call and
+  passes the data down as props. Same sections, same data, same design.
+- Request counts, verified in a real browser against the local API:
+  home page 6 calls down to 1, store page stays at 1.
+
+Wrong address cleared up in the same round: the screenshot Sunshine
+sent showed eneba-marketplace-beryl.vercel.app, a stale Vercel preview
+build from before the live API address was set, so its shop can never
+reach the API. It is not a stray branch, the repo only has main, it is
+an old deployment domain Vercel generated. The live site is only
+eneba-marketplace-mubaraqyusuf.vercel.app. README now says so and the
+endpoint table lists GET /api/home.
+
+Gates, all run locally: backend tests 18 passed, 104 assertions (15
+existing plus 3 new for the home endpoint), frontend build and lint
+clean, no em or en dashes in any changed file. The local API was run
+for real: GET /api/home 200 in 0.14s with all five blocks and facets,
+and the aggregated data matches the five single endpoints exactly.
+Live timing on Railway after the push is still to be checked, one
+request should cut the wait a lot but the per request latency there
+is what it is until the host changes.

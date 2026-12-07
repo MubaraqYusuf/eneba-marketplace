@@ -9,7 +9,11 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class);
 
-// Homepage blocks, one endpoint per block
+// Homepage blocks, one endpoint per block, plus one aggregated
+// endpoint that returns all five blocks and the facets in one go.
+// The home page uses the aggregated one; the single block
+// endpoints stay for anything else that calls them.
+Route::get('/home', [HomeController::class, 'index']);
 Route::get('/home/hero', [HomeController::class, 'hero']);
 Route::get('/home/best-sellers', [HomeController::class, 'bestSellers']);
 Route::get('/home/deals', [HomeController::class, 'deals']);

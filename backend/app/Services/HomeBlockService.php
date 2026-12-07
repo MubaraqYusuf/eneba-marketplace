@@ -60,4 +60,22 @@ class HomeBlockService
             'products' => $items,
         ];
     }
+
+    /**
+     * All five blocks at once, for the aggregated home endpoint.
+     * Same queries as block(), one call per block, so the shape and
+     * the data are identical to the five single block endpoints.
+     * The win is on the wire: one request and one database connection
+     * instead of six, not different data.
+     *
+     * @return array<string, array{block: array|null, products: Collection}>
+     */
+    public function all(): array
+    {
+        $out = [];
+        foreach (['hero', 'best-sellers', 'deals', 'trending', 'new-releases'] as $key) {
+            $out[$key] = $this->block($key);
+        }
+        return $out;
+    }
 }

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../api/client'
-import type { HomeBlockDto, ProductDto, ProductListDto } from '../../types'
+import type { HomeBlockDto, HomeDto, ProductDto, ProductListDto } from '../../types'
 
 /* All catalogue reads go through these hooks. Pages never fetch. */
 
@@ -59,5 +59,20 @@ export function useHomeBlock(key: 'hero' | 'best-sellers' | 'deals' | 'trending'
   return useQuery({
     queryKey: ['home', key],
     queryFn: () => api.get<HomeBlockDto>(`/home/${key}`),
+  })
+}
+
+/*
+  The home page read: all five blocks plus the facets in one request.
+  The old page fired six requests (one per block, one for facets) and
+  each one paid for its own database connection, so the page took up
+  to 30 seconds to fill in. One request, one wait, everything lands
+  together. The single block endpoints above still work, this hook
+  is just the faster way to load the page.
+*/
+export function useHome() {
+  return useQuery({
+    queryKey: ['home'],
+    queryFn: () => api.get<HomeDto>('/home'),
   })
 }
